@@ -22,7 +22,6 @@ const palette = read("mods/agents-list/palette.js");
 const side = read("mods/agents-list/sidebar.js");
 const bar = read("mods/command-bar/main.js");
 const foot = read("mods/footer/main.js");
-const sheet = read("mods/shortcuts/main.js");
 const bindings = JSON.parse(read("keys.json"));
 
 let failures = 0;
@@ -47,7 +46,7 @@ check("the reorder branch calls beginReorder", /if \(m\.shift[\s\S]{0,420}this\.
 // held step itself, and counting both made a held key move two rows at a time.
 check("a held key does not step twice per repeat", /if \(!e\.is_held\) this\.beginReorder\(/.test(core));
 check("the walk branch calls walk", /if \(k === "j" \|\| k === "k"\)[\s\S]{0,80}this\.walk\(/.test(core));
-check("the sheet's other chords are in the shared map",
+check("the other chords are in the shared map",
   pin > 0 && rename > 0 && close > 0 && worktree > 0);
 check("the shared map is one function, used by both views",
   /this\.chord\(e, cx\)/.test(palette) && /this\.chord\(e, cx\)/.test(side));
@@ -108,8 +107,6 @@ check("Ctrl+Shift+B is this layout's, not Herdr's global",
   && !existsSync(join(root, "mods", "handle", "main.js")));
 check("the footer still hands a rebound Ctrl+J/K to the sidebar",
   /else if \(shared\("sidebar\.kb"\)\) setShared\("sidebar\.move"/.test(foot));
-check("the keys sheet drops a global binding a layout section replaces",
-  /b\.section === "global" && layoutKeys\.has\(b\.keys\)/.test(sheet));
 check("a sub-agent fold is painted with the theme it closes over",
   /plainFold\(t, a, subs, show = true\)/.test(side) && /this\.plainFold\(t, a, subs, foldShown\)/.test(side));
 check("folding a space stops the release, so it never opens the space",

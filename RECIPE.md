@@ -252,7 +252,7 @@ and offers to make one.
   order — wide, compact rail, hidden — and works from every one of them.
 - Narrower than 160 px, the sidebar is a rail. The agents list becomes a column
   of 26 px cells with tooltips, centred in the rail: the space's avatar and its
-  state mark, then shortcuts and settings on the window's bottom edge. The avatar is the space's first letter in its colour — the
+  state mark, then activity and the palette on the window's bottom edge. The avatar is the space's first letter in its colour — the
   way the expanded rows draw it — so a place is recognisable without its name; the
   current space wears the accent ring. The state mark sits on the avatar's corner:
   a spinner while working, `!` when something needs you, a filled dot when done and
@@ -397,7 +397,6 @@ Mods, all `"place": "none"` (the layout decides where they draw):
 | `agents-list` | `{sidebar:true}`; no props: the `Alt+F` palette; `{menu}` / `{sortMenu}`: its popups | The sidebar and the search sheet, one mod. `workspace-engine.js` is the logic both use (spaces, pins, removals, worktrees, order, row actions); `sidebar.js` and `palette.js` are the two drawings. `agents()`, `setAgentOrder`, `terminal.pin`, `agent.focus`, `keys()`; agent state in `localStorage` (`changed`) and the sort in shared `agents.sort`. |
 | `footer` | — | The footer, the command palette and the sidebar menu trigger, plus the deleted-space sweep. It still answers `dir_down`/`dir_up`, `flip_layout` and `worktree_new` when a key is rebound onto it. `spaces()`, `layout()`, `layout.set`, `shared` `sidebar.width`, `sidebar.collapsed`, `spaces.pinned`, `search.open`, `search.move`. |
 | `icons` | — | Icons every other mod loads (`mods/icons/*.svg`), plus a top bar used by other layouts: space chip (`git worktree list --porcelain` for the repo's name), search, settings, sidebar toggle, window buttons where the OS draws none. |
-| `shortcuts` | overlay | The keys sheet. `keys()`, `commands()`. |
 | `worktrees` | `{space?, folder?, machine?, action}` or `{agent}` | Dialogs: new, open, remove worktree; remove a space; stop an agent. Runs `git worktree list/add/remove` with `exec`, `spaces()`, `space.new/close`, `terminal.kill`; finds `$HOME` with `sh -c 'printf %s "$HOME"'` (PowerShell on Windows). |
 | `sidebar-menu` | overlay | The sidebar's right-click menu. `layout()`, `layout.set` (flip), `layout.resize` (collapse/expand), `keys()` for the hints. |
 | `command-bar` | — | The 40 px bar: current space, the search pill (opens `agents-list`), agent counts, one sidebar-mode button and the Files/Changes panel buttons. It keeps the panel's per-space choice in `localStorage` (`panels`). Drags the window and owns the layout keys while the sidebar is hidden, relaying the sidebar-only ones. |

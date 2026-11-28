@@ -2031,11 +2031,33 @@ export class Sidebar extends Workspace {
     return null;
   }
 
+  // What the rail shows instead of the Pinned ribbon's activity readout: one
+  // mark, the count in its tooltip, so 44 px never has to carry a sentence.
+  activityTip() {
+    const all = agents();
+    const blocked = all.filter((a) => a.status === "blocked").length;
+    const working = all.filter((a) => a.status === "working").length;
+    const done = all.filter((a) => a.status === "done").length;
+    if (blocked) return `${blocked} need${blocked === 1 ? "s" : ""} you`;
+    if (working) return `${working} working`;
+    if (done) return `${done} done`;
+    return "All clear";
+  }
+
+  activityMark(t) {
+    const all = agents();
+    if (all.some((a) => a.status === "blocked")) return div().size(10).rounded_full().bg(t.blocked)
+      .flex().items_center().justify_center().text_size(9).font_bold().text_color(t.chrome).child("!");
+    if (all.some((a) => a.status === "working")) return svg("mods/workspace-chrome/spinner.svg").size(13).flex_none().text_color(t.accent).spin(900);
+    if (all.some((a) => a.status === "done")) return div().size(7).rounded_full().bg(t.done);
+    return svg("mods/workspace-chrome/circle-check.svg").size(13).flex_none().text_color(t.dim);
+  }
+
   // The rail: a column of space avatars, whatever the list is showing — spaces
-  // in the spaces view, agents elsewhere — then search, shortcuts and settings.
+  // in the spaces view, agents elsewhere — then activity and the palette.
   rail(t, cells, id, limit = null) {
     const { shown, beyond } = railShown(cells, limit);
-    return v_flex().id("sidebar-surface").size_full().min_h(0).bg(t.chrome).items_center().pt(12).gap(2)
+    return v_flex().id("sidebar-surface").relative().size_full().min_h(0).bg(t.chrome).items_center().pt(12).gap(2)
       .border(1)
       .border_color(this.kbPaint ? wash(t.accent, "7a") : t.chrome)
       .when(this.kbPaint, (el) => el.bg(wash(t.accent, "08")))
@@ -2049,7 +2071,7 @@ export class Sidebar extends Workspace {
       .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "sidebar-menu", kind: "popup", width: 250 }); })
       // items_center here is what centres a cell in the 44 px rail: the cells
       // column is its own box, so the rail's own centring does not reach them.
-      .child(v_flex().id(id).flex_1().min_h(0).gap(2).items_center().overflow_y_scrollbar()
+      .child(v_flex().id(id).flex_1().min_h(0).pb(96).gap(2).items_center().overflow_y_scrollbar()
         .children([
           ...shown.map((c) => {
             const mark = this.railMark(t, c.status);
@@ -2086,11 +2108,16 @@ export class Sidebar extends Workspace {
             .on_click(() => run("mod.open", { name: "agents-list" }))
             .child(div().text_size(12).child("…"))] : []),
         ]))
-      .child(this.iconButton(t, "rail-keys", "mods/icons/keyboard.svg", "Keyboard shortcuts",
-        () => run("mod.open", { name: "shortcuts" })))
-      .child(this.iconButton(t, "rail-settings", "mods/icons/settings.svg", "Settings",
-        () => run("app.settings")))
-      .child(div().h(8).flex_none());
+      // Pinned to the bottom rather than left as flex siblings: a re-render
+      // used to lay the cells out first and visibly drop these to the foot.
+      .child(v_flex().id("rail-foot").absolute().left(0).right(0).bottom(0).pb(8).gap(2).items_center()
+        .child(div().id("rail-activity").size(28).flex_none().flex().items_center().justify_center()
+          .tooltip(this.activityTip())
+          .child(this.activityMark(t)))
+        .child(this.iconButton(t, "rail-palette", "mods/command-bar/list.svg", "Command palette",
+          () => run("app.palette")))
+        .child(this.iconButton(t, "rail-settings", "mods/icons/settings.svg", "Settings",
+          () => run("app.settings"))));
   }
 
   // The rail's cell for a pin whose space has exited. It wears the colour and
