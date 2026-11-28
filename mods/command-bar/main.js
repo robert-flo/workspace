@@ -155,6 +155,8 @@ function keycap(t, label) {
 
 export default class CommandBar extends View {
   init(_props, cx) {
+    try { this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}"); } catch { this.panels = {}; }
+    if (!this.panels || typeof this.panels !== "object" || Array.isArray(this.panels)) this.panels = {};
     // Keys bound to `command-bar.<command>` arrive here even while the sidebar
     // block is hidden, which `agents-list.*` commands do not.
     cx.spawn(async (cx) => {
@@ -209,6 +211,34 @@ export default class CommandBar extends View {
     });
   }
 
+  // The Files and Changes panel was owned by the sidebar's terminal list.
+  // This bar stays mounted in all three sidebar modes, so it now keeps the
+  // panel's per-space choice and offers the two buttons everywhere.
+  syncPanel(space, panel, body, enabled) {
+    if (!space || !panel) return;
+    const now = panel.hidden ? null : body?.active ?? null;
+    if (space.id !== this.space) {
+      const first = this.space === undefined;
+      this.space = space.id; this.pending = null;
+      if (!(first && !(space.id in this.panels))) {
+        const stored = this.panels[space.id] ?? null, want = enabled.includes(stored) ? stored : null;
+        if (want !== now) {
+          this.pending = { want, until: Date.now() + 1000 };
+          if (want) { run("layout.select", { stack: "panel-body", child: want }); run("layout.show", { id: "panel" }); }
+          else run("layout.hide", { id: "panel" });
+          return;
+        }
+      }
+    }
+    if (this.pending) {
+      if (this.pending.want !== now && Date.now() < this.pending.until) return;
+      this.pending = null;
+    }
+    if (this.panels[space.id] === now) return;
+    this.panels[space.id] = now;
+    localStorage.setItem("panels", JSON.stringify(this.panels));
+  }
+
   button(id, label, action, tip) {
     const t = theme();
     return div()
@@ -244,6 +274,24 @@ export default class CommandBar extends View {
     const blocked = all.filter((a) => a.status === "blocked").length;
     const working = all.filter((a) => a.status === "working").length;
     const done = all.filter((a) => a.status === "done").length;
+    const panel = find(layout(), "panel"), body = find(layout(), "panel-body");
+    const enabled = shared("workspace.panels") ?? ["files", "changes"];
+    this.syncPanel(here, panel, body, enabled);
+    const panelButton = (id, label, icon) => {
+      const on = panel && !panel.hidden && body?.active === id;
+      return div().id(`cb-panel-${id}`).size(28).flex_none()
+        .flex().items_center().justify_center().rounded(8)
+        .bg(on ? t.selected : t.chrome).text_color(on ? t.foreground : t.muted)
+        .hover((s) => s.bg(t.hover).text_color(t.foreground))
+        .tooltip(label)
+        .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+        .on_click((_e, cx) => {
+          cx.stop_propagation();
+          if (on) run("layout.hide", { id: "panel" });
+          else { run("layout.select", { stack: "panel-body", child: id }); run("layout.show", { id: "panel" }); }
+        })
+        .child(svg(icon).size(14));
+    };
 
     return h_flex()
       .id("command-bar")
@@ -380,15 +428,11 @@ export default class CommandBar extends View {
             svg(`mods/command-bar/sidebar-${MODE_ICON[mode]}.svg`).size(14),
             cycleSidebar,
             `Sidebar: ${MODE_LABEL[mode]} · click for ${MODE_LABEL[SIDEBAR_MODES[(SIDEBAR_MODES.indexOf(mode) + 1) % 3]]}`))
-          .child(
-            h_flex()
-              .id("cb-actions")
-              .gap(2)
-              .items_center()
-              .flex_none()
-              .child(this.button("cb-commands", svg("mods/command-bar/list.svg").size(14), () => run("app.palette"), "Command palette"))
-              .child(this.button("cb-new", svg("mods/workspace-chrome/plus.svg").size(14), () => run("space.new"), "New space"))
-          )
+          // The panel controls moved here from the sidebar's terminal list:
+          // they belong with the other view controls, and the bar is always
+          // mounted even when the sidebar is hidden.
+          .when(enabled.includes("files"), (el) => el.child(panelButton("files", "Files", "mods/files/file.svg")))
+          .when(enabled.includes("changes"), (el) => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))
       );
   }
 }

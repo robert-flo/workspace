@@ -2906,9 +2906,10 @@ export class Sidebar extends Workspace {
           && (tree
             ? this.pressTree && this.pressParent === forest.parents.get(s.id)
             : !this.pressTree && this.pressMachine === (s.machine ?? null));
-        // The pin shows for a pinned space, and for the row the keyboard is on.
-        // A mouse hover used to rebuild the whole sidebar on every row.
-        const hovered = this.kbPaint && this.sel === id;
+        // The pin is an action, not a badge: it appears on the row under the
+        // keyboard or the pointer. Notify only when the row changes, not on
+        // every mouse move across the same row.
+        const hovered = (this.kbPaint && this.sel === id) || this.hoverRow === id;
         return h_flex()
           .id(id)
           .relative()
@@ -2959,6 +2960,10 @@ export class Sidebar extends Workspace {
               over = s.id;
             }
             if (this.over !== over) { this.over = over; cx.notify(); }
+          })
+          .on_hover((over, cx) => {
+            const next = over ? id : null;
+            if (this.hoverRow !== next) { this.hoverRow = next; cx.notify(); }
           })
           .on_mouse_up("left", (_e, cx) => {
             const was = this.pressed;
@@ -3063,7 +3068,7 @@ export class Sidebar extends Workspace {
           // sidebar on the way past. A pin belongs to a space: a worktree is a
           // checkout drawn under its repo, not a place of its own to keep.
           .child(div().w(18).flex_none().flex().items_center().justify_center()
-            .when(!tree && !linked && (Boolean(pin) || hovered), (el) => el.child(div()
+            .when(!tree && !linked && hovered, (el) => el.child(div()
             .id(`spin-${s.id}`)
             .size(18)
             .flex_none()
@@ -3139,6 +3144,7 @@ export class Sidebar extends Workspace {
         const tone = p.color ?? folderColor(p.folder);
         const color = tone.startsWith("#") ? tone : (MARK[tone] ?? t[tone] ?? t.dim);
         const name = pinLabel(p);
+        const rowHovered = (this.kbPaint && this.sel === key) || this.hoverRow === key;
         return h_flex()
           .id(key)
           .relative()
@@ -3155,6 +3161,10 @@ export class Sidebar extends Workspace {
           .hover((x) => x.bg(t.hover))
           .cursor_pointer()
           .tooltip(`${p.folder} · click to open a shell there`)
+          .on_hover((over, cx) => {
+            const next = over ? key : null;
+            if (this.hoverRow !== next) { this.hoverRow = next; cx.notify(); }
+          })
           .on_click(() => this.openRow({ kind: "pin", pin: { ...p } }))
           .child(div().size(18).flex_none().rounded(5).bg(color)
             .flex().items_center().justify_center()
@@ -3165,7 +3175,7 @@ export class Sidebar extends Workspace {
             .text_color(wash(t.foreground, "e6")).child(name))
           .when(Boolean(p.machine), (el) => el.child(div().max_w(60).truncate().text_size(10).text_color(t.dim).child(p.machine)))
           .child(div().flex_1())
-          .child(svg("mods/icons/pin.svg").size(12).flex_none().text_color(wash(t.accent, "8c")));
+          .child(rowHovered ? svg("mods/icons/pin-off.svg").size(12).flex_none().text_color(t.accent) : div().w(12).flex_none());
       };
 
       const out = [];

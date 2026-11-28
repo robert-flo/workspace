@@ -1,5 +1,5 @@
 // Every key binding in one searchable list: Alt+F finds work, this finds what
-// the keys do. Opened from the sidebar footer (or mod.open:shortcuts).
+// the keys do. Opened with mod.open:shortcuts.
 //
 // One row per command, not per key: all of a command's keys sit together, so
 // "Select a tab" reads once with Alt 1 … Alt 9 beside it instead of nine rows.
@@ -74,8 +74,6 @@ const OURS = {
   "agents-list.close_space": "Close the active space",
   "agents-list.worktree_open": "Open worktree",
   "agents-list.worktree_remove": "Remove worktree",
-  "terminals-list.close_pane": "Close this pane",
-  "terminals-list.close_tab": "Close this tab",
 };
 
 // Keys a panel only takes while it has the keyboard, so they are not in

@@ -103,9 +103,9 @@ check("the pin is drawn after the tail and the fold control",
     && sidebar.indexOf("sfold-") < sidebar.indexOf("id(`spin-${s.id}`)"),
   "the pin slot must stay the row's last control");
 
-// The sheet has no hover pin: its pin marker is the row's last child after a
-// flexible label, so it already sits at the end. Guard the flexible label.
-const markerAt = palette.indexOf(".child(marker(Boolean(r.inPins)");
+// The sheet's pin marker is the row's last child after a flexible label, so
+// it sits at the end. Guard the flexible label.
+const markerAt = palette.indexOf(".child(marker(pinShown && Boolean(r.inPins)");
 const rowAt = palette.lastIndexOf("if (r.kind === \"space\")", markerAt);
 const row = rowAt >= 0 && markerAt > rowAt ? palette.slice(rowAt, markerAt) : "";
 check("the sheet's space label takes the slack before its pin marker",

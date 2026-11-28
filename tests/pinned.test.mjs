@@ -253,10 +253,16 @@ check("an agent can be stopped from the sidebar's menu, whatever its space's pin
 }
 
 // A pin belongs to a space. A worktree is a checkout drawn under its repo, and
-// the pin affordance on a worktree row was lost once already (the edit that was
-// meant to add `!tree` wrote nothing), so all three places are pinned down here.
+// the pin is an action shown on the hovered or keyboard-focused row, never a
+// badge on a pinned row at rest. Both rules are checked here.
 check("no pin on a worktree row, hovered or not",
-  /\.when\(!tree && !linked && \(Boolean\(pin\) \|\| hovered\)/.test(sidebar));
+  /\.when\(!tree && !linked && hovered,/.test(sidebar));
+check("a pinned row shows its pin only on hover or focus",
+  /const hovered = \(this\.kbPaint && this\.sel === id\) \|\| this\.hoverRow === id;/.test(sidebar));
+check("a pinned place shows the unpin mark, not the add-pin mark",
+  /rowHovered \? svg\("mods\/icons\/pin-off.svg"\)/.test(sidebar));
+check("the sheet shows the unpin mark on its pinned rows too",
+  /pinShown \? svg\("mods\/icons\/pin-off.svg"\)/.test(palette));
 check("the space menu does not offer to pin a worktree",
   /isWorktreeSpace \? \[\] : \[\{ id: "sm-pin"/.test(sidebar));
 check("the shared pin row refuses a worktree",

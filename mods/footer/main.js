@@ -1,6 +1,6 @@
-// Sidebar footer: the machine you are on, then search, settings and the
-// sidebar's collapse. The old top row is gone, so this strip is also what drags
-// the window (the layout marks it window_drag; buttons stop the press).
+// Sidebar footer: the machine you are on, then the command palette and
+// settings. This strip also drags the window (the layout marks it window_drag;
+// buttons stop the press).
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { spaces, theme, run, layout, shared, setShared, nextCommand, openOverlay, notify } from "herdr";
@@ -181,7 +181,7 @@ export default class Status extends View {
       // Search and collapse the sidebar moved to the agents header; settings stays,
       // so the rail keeps one control of its own.
       .child(h_flex().flex_none().gap(2).items_center()
-        .child(this.button("footer-keys", "mods/icons/keyboard.svg", () => run("mod.open", { name: "shortcuts" }), "Keyboard shortcuts"))
+        .child(this.button("footer-palette", "mods/command-bar/list.svg", () => run("app.palette"), "Command palette"))
         .child(this.button("footer-settings", "mods/icons/settings.svg", () => run("app.settings"), "Settings")));
   }
 }

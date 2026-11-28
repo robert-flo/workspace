@@ -23,24 +23,21 @@ window edge is its edge), not resizable by its edge — it collapses instead.
   label, 5 below, a hairline under it flush with the command bar's (the panel's
   top 1 px border is off so both sit on one line) — with a `9.5 px` semibold
   muted `AGENTS`
-  label, a count pill, and one 26 px button — sort. Search and new space live
-  in the command bar; the sidebar carries no collapse control of its own.
+  label, a count pill, and one 28 px button — sort. Search lives in the command
+  bar; new space is the row at the end of the list. The sidebar carries no
+  collapse control of its own.
   Under it, status groups: each header
   is 27 px with 6 px above — a status dot, a `9.5 px` semibold label, a count
   pill and a hairline, with a chevron to fold the group. Rows are 30 px: a 20 px
   program tile, the agent's name at `12.5 px` (foreground when the row is focused), an
   optional space chip, the time since its state changed (`<1m`, `2m`, `1h`,
   `3d`) and a trailing status mark.
-- **`TERMINALS`** (bottom, 0.85 weight, min 90 px): a 38 px header with
-  `Terminals` (11.5 px, the default UI font), a count pill, Files and Changes
-  buttons, a 1 px divider and a `+`.
-  Rows are 28 px: a 20 px tile (the agent's own program mark; a terminal keeps
-  the app's terminal icon), the title at `12.5 px` (medium when focused), the
-  tab's name in a `9.5 px` chip when the space has more than one tab, and a 6 px
-  status dot.
+- **No terminals list.** Every terminal is already on screen as a pane; the
+  sidebar gives its whole height to the spaces and agents list. Files and
+  Changes moved to the command bar.
 - **The footer**, 32 px, `chrome` background with a hairline above: a 20 px
-  monitor/server tile and the machine's name at `11.5 px` on the left, a keyboard
-  and a gear on the right, 26 px each.
+  monitor/server tile and the machine's name at `11.5 px` on the left, the
+  command palette and a gear on the right, 28 px each.
 - **A bar of its own.** When a list outgrows its box, a 3 px `accent` thumb sits
   3 px in from the panel's edge — fully rounded, no track, 4 px while the
   pointer is on the bar. The list scrolls inside the mod (`scroller` in
@@ -54,14 +51,13 @@ colour the sidebar gives that place), the space's name, then a search pill
 containing a magnifier, "Search spaces, agents, worktrees" and an `alt F`
 keycap; clicking it opens the same search sheet. Right: live agent activity —
 a `blocked` chip when something needs you, a spinner with the working count, a
-`done` dot with its count, or a quiet "All clear" — then the three-segment
-sidebar control — full sidebar, compact rail, hidden — with the current state
-filled and a tooltip on each segment, so the hidden state is never a dead end;
-then a command-palette button — three lines, the last one short, reading as the
-command list — and a new-space `+`, each with a tooltip. Between them sits one 28 px
-sidebar button showing the current state; one click cycles full → rail → hidden,
-the same states as `Ctrl+Shift+B`. Three near-identical toggles read as three
-switches nobody dares press. Every colour is read from `theme()`, so the bar
+`done` dot with its count, or a quiet "All clear" — then a hairline, one 28 px
+button showing the current sidebar state whose tooltip names the next one
+(full → compact rail → hidden, the same cycle as `Ctrl+Shift+B`) — then Files
+and Changes — 28 px icon buttons with tooltips — which open the panel and
+remember the choice per space. There is no palette or new-space button in the
+bar: the palette lives in the footer, and the quiet row at the end of the list
+and the key create spaces. Every colour is read from `theme()`, so the bar
 follows the Omarchy theme and both appearances.
 
 **The work area**, `canvas` background, 10 px padding and 10 px gaps: the active
@@ -360,9 +356,9 @@ and offers to make one.
 
 **The rest of the furniture**
 
-- The keyboard icon in the footer opens a searchable keys sheet (660 × 580): one
-  row per command, every key for it together, the command's first clause as the
-  label, the full text and all keys in a tooltip.
+- The footer's command palette opens Herdr's app palette (`Ctrl+Shift+P` does
+  the same). The keys sheet (660 × 580) is still installed but has no button:
+  one row per command, every key for it together, the first clause as the label.
 - Worktrees are Herdr's own (`<home>/.herdr/worktrees/<repo>/<branch>`): a dialog
   asks for the branch and makes or opens one, and removing one takes its pins out
   of the search sheet.
@@ -380,10 +376,7 @@ row root                     background canvas · theme {light,dark: omarchy}
                              traffic_lights [12,16]
 ├─ column sidebar            223 px · min 44 · max 480 · background chrome ·
 │  │                         resizable false
-│  ├─ column sidebar-lists
-│  │  ├─ block agents        mod agents-list · props {sidebar:true} ·
-│  │  │                      weight 2.246 · min 90
-│  │  └─ block terminals     mod terminals-list · weight 0.754 · min 90
+│  └─ block agents          mod agents-list · props {sidebar:true} · min 90
 │  └─ block sidebar-footer   mod footer · 32 px · window_drag
 └─ column work               resizable false
    ├─ block command-bar      mod command-bar · 40 px · window_drag
@@ -402,13 +395,12 @@ Mods, all `"place": "none"` (the layout decides where they draw):
 | Mod | Props | What it does |
 |---|---|---|
 | `agents-list` | `{sidebar:true}`; no props: the `Alt+F` palette; `{menu}` / `{sortMenu}`: its popups | The sidebar and the search sheet, one mod. `workspace-engine.js` is the logic both use (spaces, pins, removals, worktrees, order, row actions); `sidebar.js` and `palette.js` are the two drawings. `agents()`, `setAgentOrder`, `terminal.pin`, `agent.focus`, `keys()`; agent state in `localStorage` (`changed`) and the sort in shared `agents.sort`. |
-| `terminals-list` | — | The TERMINALS list. `panes()`, `spaces()`, `focused()`, `tab.select`, `pane.focus`, `tab.new`, `tab.close`, `pane.close`, `layout.show/hide/select`; panel choice per space in `localStorage` (`panels`). |
-| `footer` | — | The footer and the sidebar menu trigger, plus the deleted-space sweep. It still answers `dir_down`/`dir_up`, `flip_layout` and `worktree_new` when a key is rebound onto it. `spaces()`, `layout()`, `layout.set`, `shared` `sidebar.width`, `sidebar.collapsed`, `spaces.pinned`, `search.open`, `search.move`. |
+| `footer` | — | The footer, the command palette and the sidebar menu trigger, plus the deleted-space sweep. It still answers `dir_down`/`dir_up`, `flip_layout` and `worktree_new` when a key is rebound onto it. `spaces()`, `layout()`, `layout.set`, `shared` `sidebar.width`, `sidebar.collapsed`, `spaces.pinned`, `search.open`, `search.move`. |
 | `icons` | — | Icons every other mod loads (`mods/icons/*.svg`), plus a top bar used by other layouts: space chip (`git worktree list --porcelain` for the repo's name), search, settings, sidebar toggle, window buttons where the OS draws none. |
 | `shortcuts` | overlay | The keys sheet. `keys()`, `commands()`. |
 | `worktrees` | `{space?, folder?, machine?, action}` or `{agent}` | Dialogs: new, open, remove worktree; remove a space; stop an agent. Runs `git worktree list/add/remove` with `exec`, `spaces()`, `space.new/close`, `terminal.kill`; finds `$HOME` with `sh -c 'printf %s "$HOME"'` (PowerShell on Windows). |
 | `sidebar-menu` | overlay | The sidebar's right-click menu. `layout()`, `layout.set` (flip), `layout.resize` (collapse/expand), `keys()` for the hints. |
-| `command-bar` | — | The 40 px bar: current space, the search pill (opens `agents-list`), agent counts, the three sidebar modes, palette and new-space buttons. Drags the window. Owns the layout keys while the sidebar is hidden and relays the sidebar-only ones; a key pressed before the panel has ever started opens it and is sent again. |
+| `command-bar` | — | The 40 px bar: current space, the search pill (opens `agents-list`), agent counts, one sidebar-mode button and the Files/Changes panel buttons. It keeps the panel's per-space choice in `localStorage` (`panels`). Drags the window and owns the layout keys while the sidebar is hidden, relaying the sidebar-only ones. |
 | `glass-pane` | — | The pane header: a 30 px strip inside a pane-height transparent layer — program, folder, state, split, zoom, close. The layer runs `pane.focus` on pointer entry, so terminals follow the mouse; mod panes render nothing. |
 
 The keys are the repository's `keys.json`: `install.sh` updates its
@@ -581,9 +573,9 @@ so read the file, never a copy of its hex values.
 - Right-clicking the sidebar opens the two-row menu with `Ctrl+Shift+M` and
   `Ctrl+Shift+B` beside the rows; right-clicking a terminal row opens Herdr's
   pane menu aimed at that row's pane.
-- The keyboard icon in the footer opens the keys sheet, where typing `search`
-  finds the search binding and `Esc` closes it.
-- `herdr-app check mods/<each>` passes for all nine mods, and `herdr-app status`
+- The footer's palette opens the command palette, where typing `search` finds
+  bindings and `Esc` closes it.
+- `herdr-app check mods/<each>` passes for every mod this setup installs, and `herdr-app status`
   reports no errors.
 - The sidebar overflows: a 3 px `accent` thumb runs down its right edge with no
   track, the wheel moves the rows, pressing the track jumps, dragging the thumb

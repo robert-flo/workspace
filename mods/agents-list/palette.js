@@ -39,6 +39,7 @@ export class Palette extends Workspace {
     this.checkoutParent = new Map();
     this.pressed = null; // the space row held by the mouse
     this.over = null;    // the space row it would land on
+    this.hoverRow = null; // the row whose pin action is showing
     this.pressGroup = null; // the group the held row is drawn in: a drop stays inside it
     this.note = null;    // the footer's word about the last step
     const openedWith = spaces();
@@ -969,6 +970,12 @@ export class Palette extends Workspace {
           .child(div().h(1).flex_1().bg(wash(t.foreground, "07")));
       }
       const on = r === sel;
+      // The pin is an action, shown on the selected or hovered row, not a badge
+      // on every pinned place. Notify only when the row under the pointer changes.
+      const hoverOn = (key) => (over, cx) => {
+        const next = over ? key : null;
+        if (this.hoverRow !== next) { this.hoverRow = next; cx.notify(); }
+      };
       if (r.kind === "space") {
         const s = r.s;
         const removal = this.removalForRow(r);
@@ -982,7 +989,10 @@ export class Palette extends Workspace {
         // as "reel" instead of the branch it is standing in.
         const shown = this.isWorktree(s) ? this.spaceName(s)
           : pin && !pin.named && !s.named ? pinLabel(pin) : this.spaceName(s);
-        return h_flex().id(`pal-${r.inPins ? "pin-" : ""}${s.id}`).relative().mx(4).pl(10 + (r.depth ?? 0) * 16).pr(10).h(36).rounded(12).gap(9).items_center()
+        const rowKey = `pal-${r.inPins ? "pin-" : ""}${s.id}`;
+        const pinShown = on || this.hoverRow === rowKey;
+        return h_flex().id(rowKey).relative().mx(4).pl(10 + (r.depth ?? 0) * 16).pr(10).h(36).rounded(12).gap(9).items_center()
+          .on_hover(hoverOn(rowKey))
           .when(on, (el) => el.bg(wash(t.accent, "16")))
           .when(!on, (el) => el.hover((x) => x.bg(wash(t.foreground, "0b"))))
           .when(removal?.status === "removing", (el) => el.opacity(0.7))
@@ -1033,8 +1043,8 @@ export class Palette extends Workspace {
             .bg(wash(t.foreground, "0c")).text_size(10).text_color(wash(t.muted, "cc")).flex().items_center().child(branch)))
           .when(Boolean(s.machine), (el) => el.child(div().flex_none().max_w(90).truncate().text_size(10).text_color(wash(t.muted, "cc")).child(s.machine)))
           .when(Boolean(removal), (el) => el.child(div().flex_1()).child(removalTag(t, removal)))
-          .child(marker(Boolean(r.inPins) && !this.isWorktree(s) && Boolean(this.spacePin(s))
-            ? svg("mods/icons/pin.svg").size(12).flex_none().text_color(wash(t.accent, "8c"))
+          .child(marker(pinShown && Boolean(r.inPins) && !this.isWorktree(s) && Boolean(this.spacePin(s))
+            ? svg("mods/icons/pin-off.svg").size(12).flex_none().text_color(t.accent)
             : div()));
       }
       if (r.kind === "pin") {
@@ -1043,7 +1053,10 @@ export class Palette extends Workspace {
         // two views. A pin from an older build still falls back to the hash.
         const tone = r.color ?? folderColor(r.folder);
         const fill = String(tone).startsWith("#") ? tone : (MARK[tone] ?? t[tone] ?? t.dim);
-        return h_flex().id(`pal-pin-${r.folder}`).relative().mx(4).pl(10).pr(10).h(36).rounded(12).gap(9).items_center()
+        const rowKey = `pal-pin-${r.folder}`;
+        const pinShown = on || this.hoverRow === rowKey;
+        return h_flex().id(rowKey).relative().mx(4).pl(10).pr(10).h(36).rounded(12).gap(9).items_center()
+          .on_hover(hoverOn(rowKey))
           .when(on, (el) => el.bg(wash(t.accent, "16")))
           .when(!on, (el) => el.hover((x) => x.bg(wash(t.foreground, "0b"))))
           .on_click(() => this.openRow(this.paletteRow(r)))
@@ -1056,7 +1069,7 @@ export class Palette extends Workspace {
           // No folder: where a shell starts is Herdr's bookkeeping, and a pin is
           // read by its name. Only another machine is worth saying out loud.
           .when(Boolean(r.machine ?? r.on), (el) => el.child(div().flex_none().max_w(90).truncate().text_size(10).text_color(wash(t.muted, "cc")).child(r.machine ?? r.on)))
-          .child(svg("mods/icons/pin.svg").size(12).flex_none().text_color(t.accent));
+          .child(pinShown ? svg("mods/icons/pin-off.svg").size(12).flex_none().text_color(t.accent) : div().w(12).flex_none());
       }
       if (r.kind === "worktree") {
         const c = r.c;

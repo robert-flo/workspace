@@ -12,35 +12,15 @@
       "type": "column",
       "children": [
         {
-          "id": "sidebar-lists",
-          "type": "column",
-          "children": [
-            {
-              "id": "agents",
-              "type": "block",
-              "content": {
-                "mod": "agents-list",
-                "props": {
-                  "sidebar": true
-                }
-              },
-              "size": {
-                "weight": 2.24560546875
-              },
-              "min": 90
-            },
-            {
-              "id": "terminals",
-              "type": "block",
-              "content": {
-                "mod": "terminals-list"
-              },
-              "size": {
-                "weight": 0.75439453125
-              },
-              "min": 90
+          "id": "agents",
+          "type": "block",
+          "content": {
+            "mod": "agents-list",
+            "props": {
+              "sidebar": true
             }
-          ]
+          },
+          "min": 90
         },
         {
           "id": "sidebar-footer",

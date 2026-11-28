@@ -48,7 +48,7 @@ in `RECIPE.md`. Weight, not size, separates an active row from the rest.
 ## Layout
 
 A single command bar carries place, search and agent state; the sidebar holds
-the lists; the work area frames the active tab as a card. The bar and the
+the spaces and agents; the work area frames the active tab as a card. The bar and the
 sidebar's header share one baseline and one hairline. The sidebar drags the
 window, but its rows and buttons stop the press so a click stays a click.
 
