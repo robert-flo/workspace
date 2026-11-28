@@ -27,46 +27,27 @@ function find(node, id) {
   return null;
 }
 
-// The three sidebar states, read from the live layout: hidden wins, then the
-// width decides wide/compact exactly the way the sidebar mod folds to its rail.
-function sidebarMode() {
+// Two states: the sidebar at its remembered width, or hidden. Showing ignores
+// an old rail-width memory so a restart never opens a squeezed list.
+function sidebarShown() {
   const node = find(layout(), "sidebar");
-  if (!node || node.hidden) return "hidden";
-  const px = node.size?.px ?? 0;
-  return px > 0 && px < 160 ? "compact" : "wide";
+  return Boolean(node && !node.hidden);
 }
 
-// One source of truth for the top-bar control. Wide always returns at the last
-// wide width, so hiding from the rail never strands the sidebar at 44px.
-function setSidebarMode(mode) {
+function showSidebar() {
   const node = find(layout(), "sidebar");
   if (!node) return;
-  const now = sidebarMode();
-  if (now === mode) return;
-  if (now === "wide") setShared("sidebar.width", node.size?.px ?? 223);
-  if (mode === "hidden") {
-    run("layout.hide", { id: "sidebar" });
-    return;
-  }
   if (node.hidden) run("layout.show", { id: "sidebar" });
-  if (mode === "compact") {
-    setShared("sidebar.collapsed", true);
-    run("layout.resize", { id: "sidebar", px: window()?.platform === "macos" ? 76 : 44 });
-    return;
-  }
-  setShared("sidebar.collapsed", false);
-  run("layout.resize", { id: "sidebar", px: shared("sidebar.width") ?? 223 });
+  const saved = shared("sidebar.width") ?? 223;
+  run("layout.resize", { id: "sidebar", px: saved < 160 ? 223 : saved });
 }
 
-// One key walks the three states in the same order the segments read. The bar
-// owns it because it stays mounted while the sidebar is hidden, so the key can
-// always get back.
-const SIDEBAR_MODES = ["wide", "compact", "hidden"];
-const MODE_LABEL = { wide: "Full", compact: "Compact rail", hidden: "Hidden" };
-const MODE_ICON = { wide: "wide", compact: "rail", hidden: "off" };
-function cycleSidebar() {
-  const next = SIDEBAR_MODES[(SIDEBAR_MODES.indexOf(sidebarMode()) + 1) % SIDEBAR_MODES.length];
-  setSidebarMode(next);
+function toggleSidebar() {
+  const node = find(layout(), "sidebar");
+  if (!node) return;
+  if (node.hidden) return showSidebar();
+  setShared("sidebar.width", node.size?.px ?? 223);
+  run("layout.hide", { id: "sidebar" });
 }
 
 // Keys that belong to the sidebar but must keep working while its block is
@@ -165,7 +146,7 @@ export default class CommandBar extends View {
         try {
           const c = await nextCommand();
           if (c === "cycle_sidebar") {
-            cycleSidebar();
+            toggleSidebar();
             cx.notify();
           }
           // Alt+B always asks for the list. Open a folded sidebar in this same
@@ -176,7 +157,7 @@ export default class CommandBar extends View {
             // the token after it has started, or the new copy records the token
             // as its baseline and the first Alt+B only opens the column.
             const wasHidden = !shared("sidebar.kb");
-            if (wasHidden) setSidebarMode("wide");
+            if (wasHidden) showSidebar();
             const ask = () => setShared("sidebar.focus", Date.now());
             if (wasHidden) cx.timer.after(120, ask); else ask();
           }
@@ -200,7 +181,7 @@ export default class CommandBar extends View {
               // in the normal hidden case.
               cx.timer.after(1000, () => {
                 if (shared("agents.command.ack")?.n === n) return;
-                setSidebarMode("wide");
+                showSidebar();
                 cx.timer.after(250, () => relay(c));
               });
             }
@@ -264,7 +245,7 @@ export default class CommandBar extends View {
 
   render() {
     const t = theme();
-    const mode = sidebarMode();
+    const shown = sidebarShown();
     const here = spaces().find((s) => s.active);
     // The sidebar keeps each place's avatar colour by space id; use the same one
     // so the bar's tile is the space's icon, not the app's.
@@ -364,13 +345,11 @@ export default class CommandBar extends View {
           .gap(6)
           .items_center()
           .flex_none()
-          // One control that cycles the same three states as Ctrl+Shift+B.
-          // Three near-identical sidebar glyphs read as three switches nobody
-          // dares press; one glyph that is the current state says what it does.
+          // One control toggles the sidebar, the same two states as Ctrl+Shift+B.
           .child(this.button("cb-sidebar",
-            svg(`mods/command-bar/sidebar-${MODE_ICON[mode]}.svg`).size(14),
-            cycleSidebar,
-            `Sidebar: ${MODE_LABEL[mode]} · click for ${MODE_LABEL[SIDEBAR_MODES[(SIDEBAR_MODES.indexOf(mode) + 1) % 3]]}`))
+            svg(`mods/command-bar/sidebar-${shown ? "wide" : "off"}.svg`).size(14),
+            toggleSidebar,
+            shown ? "Hide the sidebar" : "Show the sidebar"))
           // The panel controls moved here from the sidebar's terminal list:
           // they belong with the other view controls, and the bar is always
           // mounted even when the sidebar is hidden.

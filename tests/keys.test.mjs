@@ -98,9 +98,10 @@ check("the first Alt+B hands focus to the panel after it starts",
   /wasHidden[\s\S]{0,260}cx\.timer\.after\(120, ask\)/.test(bar),
   "a token set before the copy starts becomes its baseline");
 check("the worktree and close keys start the panel when no copy exists",
-  /setSidebarMode\("wide"\)[\s\S]{0,160}relay\(c\)/.test(bar));
-check("the sidebar has one mode cycle: wide, compact, hidden",
-  /SIDEBAR_MODES = \["wide", "compact", "hidden"\]/.test(bar));
+  /showSidebar\(\)[\s\S]{0,160}relay\(c\)/.test(bar));
+check("the sidebar has two states: shown at its width, or hidden",
+  /function toggleSidebar\(\)/.test(bar) && /function sidebarShown\(\)/.test(bar)
+  && !/compact/.test(bar));
 check("Ctrl+Shift+B is this layout's, not Herdr's global",
   bindings.global?.["ctrl-shift-b"] === undefined
   && !/layout\.toggle:sidebar/.test(read("keys.json"))

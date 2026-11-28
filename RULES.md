@@ -6,18 +6,19 @@ is the mechanics. If the code and this file disagree, stop and ask — do not pi
 
 ## 1. The window
 
-- It is **one layout** (`layouts/workspace.json`), not three layouts. What changes is the
-  sidebar's mode: **full**, **compact**, **hidden**. Same layout, same keys, same state;
-  switching modes must never restart a mod, reset a list, or lose a selection.
-- **full** — the sidebar (223 px by default) plus the 40 px command bar.
-- **compact** — a 44 px rail (76 px on macOS) plus the command bar. Any sidebar width
-  below 160 px counts as compact; the rail's avatars are in the list's own order.
-- **hidden** — the command bar only. Every layout key still works from the bar
-  (it stays mounted); the sidebar being gone must not disable a command.
-- `Ctrl+Shift+B` cycles full → compact → hidden. The command bar's three segments pick a
-  mode directly. `Alt+B` puts the keyboard in the sidebar and takes it back.
-- The **find sheet** (`Alt+F`) exists in all three modes. It must never depend on the
-  sidebar being visible, wide, or focused.
+- It is **one layout** (`layouts/workspace.json`). The sidebar has **two states**: shown
+  at the width it remembers (223 px by default), or hidden. There is no compact rail.
+  Switching states must never restart a mod, reset a list, or lose a selection.
+- **shown** — the sidebar plus the 40 px command bar. It is not resizable; its width comes
+  from `shared("sidebar.width")`. A remembered width below 160 px is ignored when showing,
+  so an old rail width can never open a squeezed full list.
+- **hidden** — the command bar only. Every layout key still works from the bar (it stays
+  mounted); the sidebar being gone must not disable a command.
+- `Ctrl+Shift+B` toggles shown ↔ hidden; the command bar's sidebar button does the same and
+  shows which state is current. `Alt+B` puts the keyboard in the sidebar and takes it back,
+  opening the sidebar if it is hidden.
+- The **find sheet** (`Alt+F`) exists in both states. It must never depend on the sidebar
+  being visible or focused.
 
 Terminology used in this file:
 
@@ -41,7 +42,7 @@ Terminology used in this file:
 - **Never implement a rule in one view.** Put it in the engine, cover it with a test, and
   let both views render it. A change that exists only in `palette.js` or only in
   `sidebar.js` is a bug.
-- A narrow view may abbreviate *presentation* (an avatar instead of a name); it may never
+- A view may abbreviate *presentation* (a chip instead of a full title); it may never
   change *which rows exist*, their order, or what an action does.
 - When the person says "update the view", they mean **both**.
 
@@ -58,6 +59,9 @@ Terminology used in this file:
   If its space is gone, open by folder; otherwise open the space by id.
 - A pin that is gone still counts as a place (§10). A pinned worktree is a checkout, not an
   extra place — never count it twice.
+- The pin is an **action, not a badge**: it appears only on the row under the keyboard or the
+  pointer, in both views. Clicking it runs the same pin/unpin action as `Ctrl+P` and must not
+  also open the row. A pinned place shows the unpin mark (`pin-off`), never the add-pin mark.
 
 ## 4. Ordering
 
@@ -199,7 +203,7 @@ Terminology used in this file:
 | Shared rules, tree, pins, ordering, removals, git, agent placement | `mods/agents-list/workspace-engine.js` |
 | Sidebar drawing and its keyboard | `mods/agents-list/sidebar.js` |
 | Find sheet drawing and its keyboard | `mods/agents-list/palette.js` |
-| Sidebar modes and their controls | `mods/command-bar/main.js` |
+| Sidebar visibility and its control | `mods/command-bar/main.js` |
 | Hover-to-focus and the pane header | `mods/glass-pane/main.js` |
 | Settings and look | `settings.json`, the layout root's look fields, `themes/` |
 | Bindings | `keys.json`, `docs/bindings.md` |
@@ -214,6 +218,19 @@ herdr-app check mods/command-bar
 herdr-app check mods/glass-pane
 herdr-app check mods/worktrees
 ```
+
+## 14. Row controls and status
+
+- Fold chevrons are **quiet until needed**: they appear on the hovered or keyboard-focused
+  row, never on every row at rest. A fold must not also select or open its space, worktree
+  or agent — the button stops both the press and the matching release.
+- The New space row shows its bound key as plain dim text on hover/focus, not a permanent
+  keycap. Both views read the same keymap for that hint.
+- Counts use one pill in both views. Selection is a 2 px accent spine plus medium text, not
+  a filled row, whatever the list.
+- Agent activity (blocked chip, working spinner and count, done dot and count, or "All
+  clear") lives on the **Pinned section header**, the one row that gathers every place. It
+  is not in the command bar. Both views show the same states from `agents()`.
 
 The tests named `search`, `count`, `pins`, `pinned`, `reorder`, `removed`, `pending`,
 `sessions`, `split`, `children`, `worktree` and `stale-worktree` guard the rules above. If a rule here

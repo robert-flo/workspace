@@ -69,7 +69,7 @@ cards. Icons are drawn, never font glyphs, at one stroke weight per grid.
 
 - Do keep every count in the same pill and every selection as a spine with
   medium text; never paint a selected row as a filled block.
-- Do keep the sidebar's three states reachable from one control and from the
-  same key.
+- Do keep the sidebar's two states — shown at its remembered width, or hidden —
+  reachable from one control and from the same key.
 - Don't add floating tabs, a second accent, or looping motion beyond the slow
   breath of a `Needs you` chip.

@@ -71,13 +71,13 @@ pane follows the worktree, not the shell.
 
 ## This layout
 
-These keys live on the always-mounted command bar, so they keep working in every
-sidebar mode — wide, rail, and fully hidden.
+These keys live on the always-mounted command bar, so they keep working whether
+the sidebar is shown or hidden.
 
 | Key | Action |
 | --- | --- |
 | `ctrl-j` / `ctrl-k` | Move to the pane below or above — or walk the search sheet or the sidebar while it has the keyboard |
-| `ctrl-shift-b` | Cycle the sidebar: wide, rail, hidden |
+| `ctrl-shift-b` | Toggle the sidebar: shown at its last width, or hidden |
 | `ctrl-shift-m` | Move the sidebar to the other side |
 | `ctrl-shift-d` | Make a worktree in the active space's repo |
 | `alt-b` | Put the keyboard in the sidebar, and back |

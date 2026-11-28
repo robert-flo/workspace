@@ -84,7 +84,7 @@ check("the layout's New space still uses the sidebar's place rule",
   "the command bar would make a plain space instead of relaying to the sidebar");
 check("the command bar relays the sidebar commands it takes",
   /const RELAYED = new Set\(\["new_space"/.test(read("mods/command-bar/main.js")),
-  "a command-bar key with no relay would die while the sidebar is shown only on the rail");
+  "a command-bar key with no relay would die while the sidebar is hidden");
 check("install.sh adds app-wide keys only where the person has none",
   /for name in \("global", "terminal"\)/.test(install)
   && /if key in target or \(not fill and key in ours\)/.test(install),

@@ -6,9 +6,9 @@ agents need, and each pane reveals a quiet header on hover. Alt+F is the
 search sheet: pinned places, spaces, worktrees and agents in one tree, matched
 on name, branch, folder, title or state, and acting there — switch, pin,
 rename, reorder, close, new space, new worktree. Ctrl+P pins a place: it keeps
-its line and slot. An upgraded sidebar groups agents by what they need, shows
-terminals with their program and status, and below 160 px folds to a 44 px rail
-of avatars and state marks.
+its line and slot. The sidebar lists spaces and agents; terminals are already
+on screen as panes, and the sidebar is either shown at its remembered width or
+hidden — there is no compact rail.
 
 ![Workspace](preview.png)
 
@@ -50,8 +50,7 @@ drags the window. Left: the current space's own avatar tile (its initial in the
 colour the sidebar gives that place), the space's name, then a search pill
 containing a magnifier, "Search spaces, agents, worktrees" and an `alt F`
 keycap; clicking it opens the same search sheet. Right: one 28 px
-button showing the current sidebar state whose tooltip names the next one
-(full → compact rail → hidden, the same cycle as `Ctrl+Shift+B`) — then Files
+button that toggles the sidebar (the same two states as `Ctrl+Shift+B`) — then Files
 and Changes — 28 px icon buttons with tooltips — which open the panel and
 remember the choice per space. There is no palette or new-space button in the
 bar: the palette lives in the footer, and the quiet row at the end of the list,
@@ -74,11 +73,11 @@ the pointer leaves, so the strip keeps its place in the tree and goes fully
 transparent instead: it appears while the pointer is on the pane and vanishes
 when it leaves. Both the bar and the strip use theme colours only.
 
-**No floating tabs.** The sidebar has three states, chosen from the bar or with
-`Ctrl+Shift+B`: wide, the 44 px rail, and fully hidden. A hidden sidebar gives
+**No floating tabs.** The sidebar has two states, toggled from the bar or with
+`Ctrl+Shift+B`: shown at its remembered width, and hidden. A hidden sidebar gives
 the terminal the whole window; the bar still carries the space, the search and
-the agent counts, and its control brings the sidebar back at the width it last
-had when wide. `Ctrl+Shift+B` is also a way back from hidden.
+the panel buttons, and its control brings the sidebar back at its last width.
+Agent activity lives on the Pinned header, not in the bar.
 
 The whole window has no title bar; on macOS the traffic lights sit at (12, 16).
 The sidebar's chrome drags the window, while its rows and buttons stop the
@@ -100,12 +99,13 @@ The only looping motion is the slow breath of a `Needs you` chip.
 **Agent status** — the state is never a word, always a mark:
 
 - *working*: a spinning ring in `theme.accent` (900 ms per turn) at the row's
-  trailing edge, and in the group header a dot of the same colour. The terminals
-  list shows a 6 px accent dot for the same terminal.
+  trailing edge, and in the group header a dot of the same colour. The Pinned
+  header carries the working count beside the spinner.
 - *blocked*: a `Needs you` chip — `blocked` at 12 % fill, `10 px` semibold,
   breathing between 62 % and full opacity every 1.6 s — in the row, the same
-  chip in a full-width header, and just `!` in a compact row where the header
-  already says it. It is the window's one piece of looping motion.
+  chip in a full-width header, and just `!` in a priority row where the header
+  already says it. The Pinned header ends with the same readout from `agents()`;
+  it is the window's one piece of looping motion.
 - *done*: a filled 6 px dot in `theme.done`. The row stays in the `Done` group
   after you look at it (it becomes idle) until you leave the space, so a finish
   you just noticed does not jump away under the pointer.
@@ -198,12 +198,11 @@ left so two quick presses do not aim at the same neighbour. `Esc` leaves, and
 those keys, so the sidebar says `shared("sidebar.kb")` while it holds the
 keyboard and answers with `shared("sidebar.move")`, polled only then. The
 sidebar owns the layout's keys (`Ctrl+J/K`, the flip, close pane/tab, a new
-worktree) because it stays mounted when the rail folds and the footer and the
-terminals list are put away. `Ctrl+Shift+B` and `Alt+B` belong to the command
-bar instead: `Ctrl+Shift+B` walks the three sidebar states, and `Alt+B` always
-brings the list to the keyboard — a hidden sidebar opens, the rail widens to
-its last wide width, and the selection lands on the list. Pressing it again
-keeps the list focused; it never hands the keyboard away.
+worktree) because it stays mounted even while the sidebar is hidden.
+`Ctrl+Shift+B` and `Alt+B` belong to the command bar instead: `Ctrl+Shift+B`
+toggles the sidebar, and `Alt+B` always brings the list to the keyboard — a
+hidden sidebar opens at its remembered width and the selection lands on the
+list. Pressing it again keeps the list focused; it never hands the keyboard away.
 The sheet lists all of these under "Sidebar · with its keyboard"; the
 sidebar itself draws no hint row. Adding or removing a space from the list keeps
 the keyboard there: the sidebar re-claims its focus handle as the app settles
@@ -214,7 +213,7 @@ focus where it was — and a press inside brings it back. Opening a row does not
 pull focus back to the pane that was current: the action's own focus stands.
 
 Each section ribbon is an 11 px medium label in the default UI font, title
-case ("Pinned", "Needs you"), its count and a hairline. The Pinned ribbon ends
+case ("Pinned", "Needs you") and its count. Other ribbons carry a hairline; the Pinned ribbon ends
 with the activity readout from the old command bar: a `blocked` chip, a spinner
 with the working count, a `done` dot with its count, or "All clear". It does not
 fold. Other ribbons end with a chevron that appears on hover; a folded space says
@@ -248,23 +247,11 @@ and offers to make one.
   row — *Move sidebar to the right/left* (`Ctrl+Shift+M`). Sidebar visibility
   belongs to the command bar, so the menu does not carry its own toggle.
 - Drag the footer: the window moves (the strip is the drag handle; its buttons
-  stop the press). `Ctrl+Shift+B` walks the three sidebar states in the bar's
-  order — wide, compact rail, hidden — and works from every one of them.
-- Narrower than 160 px, the sidebar is a rail. The agents list becomes a column
-  of 26 px cells with tooltips, centred in the rail: the space's avatar and its
-  state mark, then activity and the palette on the window's bottom edge. The avatar is the space's first letter in its colour — the
-  way the expanded rows draw it — so a place is recognisable without its name; the
-  current space wears the accent ring. The state mark sits on the avatar's corner:
-  a spinner while working, `!` when something needs you, a filled dot when done and
-  a hollow ring when idle; a space where nothing has reported stays bare. Worktrees
-  do not get a cell: they are checkouts under a repo, and the expanded tree and
-  search still hold them. The first nine places get a cell; a tenth turns the rest
-  into one `…` that opens the search sheet. The terminals list and the footer draw
-  nothing at this width, so the agents block puts them away while the rail is
-  shown and gives them back when the sidebar widens — only the blocks it hid
-  are put back, and the list is remembered, so a restart while collapsed
-  restores them too. From 160 to 210 px the labels and the machine name drop
-  out, the lists stay.
+  stop the press). `Ctrl+Shift+B` toggles the sidebar from the bar and from the
+  terminal, whatever state it is in.
+- The sidebar never folds to a rail. A hidden sidebar opens at `shared("sidebar.width")`;
+  a remembered width below 160 px is treated as 223. The footer keeps its machine
+  name and both controls at every width.
 
 **In the panes**
 
@@ -374,7 +361,7 @@ The layout, `layouts/workspace.json` (a clone of Herdr's `main`, 0.1.14):
 row root                     background canvas · theme {light,dark: omarchy}
                              terminal_padding [16,14] · titlebar none
                              traffic_lights [12,16]
-├─ column sidebar            223 px · min 44 · max 480 · background chrome ·
+├─ column sidebar            223 px · min 160 · max 480 · background chrome ·
 │  │                         resizable false
 │  └─ block agents          mod agents-list · props {sidebar:true} · min 90
 │  └─ block sidebar-footer   mod footer · 32 px · window_drag
@@ -395,7 +382,7 @@ Mods, all `"place": "none"` (the layout decides where they draw):
 | Mod | Props | What it does |
 |---|---|---|
 | `agents-list` | `{sidebar:true}`; no props: the `Alt+F` palette; `{menu}` / `{sortMenu}`: its popups | The sidebar and the search sheet, one mod. `workspace-engine.js` is the logic both use (spaces, pins, removals, worktrees, order, row actions); `sidebar.js` and `palette.js` are the two drawings. `agents()`, `setAgentOrder`, `terminal.pin`, `agent.focus`, `keys()`; agent state in `localStorage` (`changed`) and the sort in shared `agents.sort`. |
-| `footer` | — | The footer, the command palette and the sidebar menu trigger, plus the deleted-space sweep. It still answers `dir_down`/`dir_up`, `flip_layout` and `worktree_new` when a key is rebound onto it. `spaces()`, `layout()`, `layout.set`, `shared` `sidebar.width`, `sidebar.collapsed`, `spaces.pinned`, `search.open`, `search.move`. |
+| `footer` | — | The footer, the command palette and the sidebar menu trigger, plus the deleted-space sweep. It still answers `dir_down`/`dir_up`, `flip_layout` and `worktree_new` when a key is rebound onto it. `spaces()`, `layout()`, `layout.set`, `shared` `sidebar.width`, `spaces.pinned`, `search.open`, `search.move`. |
 | `icons` | — | Icons every other mod loads (`mods/icons/*.svg`), plus a top bar used by other layouts: space chip (`git worktree list --porcelain` for the repo's name), search, settings, sidebar toggle, window buttons where the OS draws none. |
 | `worktrees` | `{space?, folder?, machine?, action}` or `{agent}` | Dialogs: new, open, remove worktree; remove a space; stop an agent. Runs `git worktree list/add/remove` with `exec`, `spaces()`, `space.new/close`, `terminal.kill`; finds `$HOME` with `sh -c 'printf %s "$HOME"'` (PowerShell on Windows). |
 | `sidebar-menu` | overlay | The sidebar's right-click menu. `layout()`, `layout.set` (flip), `layout.resize` (collapse/expand), `keys()` for the hints. |
@@ -432,8 +419,8 @@ so read the file, never a copy of its hex values.
   shared rules in `workspace-engine.js` only work with both views in `mods/agents-list/`.
   The sheet draws `mods/agents-list/{layers,pin,x}.svg` from its own folder.
   Its cross-mod needs are the `worktrees` dialogs behind `Ctrl+A` and `Ctrl+D`.
-  The sidebar owns the `Ctrl+J`/`Ctrl+K` handshake itself (it is mounted on the
-  rail); `↑`/`↓` work without the handshake. The footer still answers those commands if a key is pointed at it. The layout's block must carry `"props": {"sidebar": true}`: without
+  The sidebar owns the `Ctrl+J`/`Ctrl+K` handshake itself (it is mounted only
+  while shown); `↑`/`↓` work without the handshake. The footer still answers those commands if a key is pointed at it. The layout's block must carry `"props": {"sidebar": true}`: without
   it the block is the sheet.
 - **The root draws its view itself; it never hands back a `cx.new` child.**
   Herdr re-renders a mod's root view on every live change (spaces, agents,
@@ -492,10 +479,9 @@ so read the file, never a copy of its hex values.
 - **The layout must be a clone.** `layout.set` — the flip and the panel's width
   bookkeeping — refuses structural edits on a shipped layout, so this file is a
   clone of `main` and must stay one.
-- **Three width thresholds are hard-coded**: under 160 px the rail, under 210 px
-  compact labels, under 240 px the top bar's tight mode (that last one only
-  matters in `icons`'s own bar). Change the sidebar's width and those
-  numbers do not follow.
+- **Width thresholds are gone from the sidebar.** It has one width, remembered in
+  `shared("sidebar.width")`, and a hidden state. Only `icons`'s own top bar still
+  has a tight-mode threshold.
 - **The panel needs `workspace.panels`.** Files and Changes are shown only when
   `shared("workspace.panels")` (written by Herdr's welcome screen) lists them;
   otherwise the buttons are absent. They default to `["files", "changes"]`.
@@ -565,11 +551,8 @@ so read the file, never a copy of its hex values.
   shows a filled dot and stays in the `Done` group when you look at it.
 - A terminal running `ls` keeps its terminal icon (no purple flash); an agent
   keeps its program's mark.
-- Dragging the sidebar narrower than 160 px leaves the avatar rail — each cell is
-  the space's first letter in its colour, with its state mark on the corner (a
-  spinner, `!`, a dot or an idle ring), and the current space wears the accent
-  ring; widening it brings both lists back. `Ctrl+Shift+B` folds it to the rail,
-  and again opens it at the width it had; no edge tab appears.
+- `Ctrl+Shift+B` hides the sidebar and shows it again at its remembered width;
+  an old width below 160 px falls back to 223. No edge tab, no rail, no drag.
 - Right-clicking the sidebar opens the two-row menu with `Ctrl+Shift+M` and
   `Ctrl+Shift+B` beside the rows; right-clicking a terminal row opens Herdr's
   pane menu aimed at that row's pane.

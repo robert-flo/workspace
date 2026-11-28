@@ -76,8 +76,6 @@ check("the sidebar hides a removed space's agents in both list styles, and keeps
   /agents\(\)\.filter\(\(a\) => !this\.removedNow\?\.has\(a\.space\)\)/.test(sidebar)
   && /let list = agents\(\)\.filter\(\(a\) => !removed\.has\(a\.space\)\);/.test(sidebar)
   && !/leaving\.has\(a\.space\)/.test(sidebar));
-check("the rail leaves removed spaces out",
-  /!this\.isWorktree\(sp\) && !removed\.has\(sp\.id\)/.test(sidebar));
 check("the sheet leaves removed spaces out",
   /this\.removedNow = this\.removedWorktrees\(raw, ps\);/.test(palette)
   && /!this\.removedNow\.has\(s\.id\)/.test(palette));

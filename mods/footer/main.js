@@ -159,17 +159,10 @@ export default class Status extends View {
   render() {
     const t = theme();
     const space = activeSpace();
-    const width = find(layout(), "sidebar")?.size?.px ?? Infinity;
-    const narrow = width < 160;
-    const compact = width < 210;
-    // On the rail the agents header carries the controls; the footer draws
-    // nothing at all.
-    if (narrow) return div().size_full().bg(t.chrome);
-    return h_flex().size_full().px(narrow ? 0 : 9).gap(4).items_center()
-      .when(narrow, (el) => el.justify_center())
+    return h_flex().size_full().px(9).gap(4).items_center()
       .bg(t.chrome).border_t(1).border_color(wash(t.border, "55")).text_size(11).text_color(t.muted)
       .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "sidebar-menu", kind: "popup", width: 250 }); })
-      .when(!narrow, (el) => el.child(h_flex().flex_1().min_w(0).gap(7).items_center().rounded(8).py(2).px(3)
+      .child(h_flex().flex_1().min_w(0).gap(7).items_center().rounded(8).py(2).px(3)
         .cursor_pointer().hover((x) => x.bg(wash(t.foreground, "0b")).text_color(t.foreground))
         .tooltip("Machines")
         .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
@@ -177,9 +170,8 @@ export default class Status extends View {
         .child(div().size(20).flex_none().rounded(8).bg(wash(t.foreground, "07")).border(1).border_color(wash(t.foreground, "0c"))
           .flex().items_center().justify_center()
           .child(svg(`mods/icons/${space?.machine ? "server" : "monitor"}.svg`).size(11.5).flex_none().text_color(t.muted)))
-        .when(!compact, (el) => el.child(div().min_w(0).truncate().text_size(12).child(space?.machine ?? "This computer")))))
-      // Search and collapse the sidebar moved to the agents header; settings stays,
-      // so the rail keeps one control of its own.
+        .child(div().min_w(0).truncate().text_size(12).child(space?.machine ?? "This computer")))
+      // The palette and settings are the footer's own controls.
       .child(h_flex().flex_none().gap(2).items_center()
         .child(this.button("footer-palette", "mods/command-bar/list.svg", () => run("app.palette"), "Command palette"))
         .child(this.button("footer-settings", "mods/icons/settings.svg", () => run("app.settings"), "Settings")));

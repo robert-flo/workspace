@@ -126,7 +126,7 @@ const key = (main) => `\u001f${main}`;
       === JSON.stringify([WT, "/new"]));
 }
 
-// ---- one order for the rail, the sidebar and the sheet ---------------------
+// ---- one order for the sidebar and the sheet ------------------------------
 {
   const { api } = engine();
   const all = [

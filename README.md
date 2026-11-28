@@ -62,15 +62,11 @@ its edge between 44 and 480 px.
   down its edge — no track, 4 px under the pointer — and the keyboard keeps its
   row on screen.
 
-**The compact rail.** `Ctrl+Shift+B`, or dragging the sidebar below 160 px,
-folds the whole column to a 44 px rail of icons: a chevron to open it again,
-then one 26 px
-avatar per place in the list's own order, pinned first. Each avatar carries its
-state mark in the corner — a spinner while working, `!` when it needs you, a
-filled dot when done, a ring when idle — and the active place is lit. Past nine
-places an ellipsis opens the sidebar again; `Ctrl+1`…`Ctrl+9` reach the first
-nine; a right-click gives the sidebar's menu. `Ctrl+Shift+B` again hides the
-column completely; the layout's keys stay on the command bar and keep working.
+**Sidebar or hidden.** `Ctrl+Shift+B` hides the sidebar and shows it again at
+its remembered width; there is no compact rail. The layout's keys stay on the
+always-mounted command bar and keep working while it is hidden. Agent activity
+sits on the Pinned header, and fold chevrons and the pin appear only on the
+hovered or focused row.
 
 ## Install
 
@@ -89,7 +85,7 @@ only the bindings your file is missing. `HERDR_APP_HOME` installs elsewhere.
 
 ## Keys
 
-`Ctrl+Shift+B` cycles the sidebar wide → rail → hidden, `Alt+B` puts the
+`Ctrl+Shift+B` toggles the sidebar shown/hidden, `Alt+B` puts the
 keyboard in it, `Alt+F` opens the search sheet. The sidebar's own keys live on
 the command bar, so they keep working while it is hidden. Every binding is in
 [docs/bindings.md](docs/bindings.md).

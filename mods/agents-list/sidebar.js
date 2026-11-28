@@ -50,9 +50,6 @@ function find(node, id) {
   return null;
 }
 
-// The sidebar's rail goes by its width, not a flag: dragging its edge narrows it too.
-const narrow = () => (find(frameCache("layout", layout), "sidebar")?.size?.px ?? Infinity) < 160;
-
 // A checkout's row while git works on it, and after a failed attempt. The row
 // keeps its place in both cases: "gone" must never mean "asked and forgot".
 const removalTag = (t, removal) => {
@@ -98,30 +95,19 @@ const sidebarDialog = (overlay) => {
   openOverlay(overlay);
 };
 
-// To the rail (on macOS wide enough for the traffic lights), or back to the width it had.
+// Two states: the sidebar at its remembered width, or hidden. An old
+// rail-width memory is ignored so showing never opens a squeezed list.
 function toggleSidebar() {
   const sidebar = find(layout(), "sidebar");
-  // The command bar can hide the sidebar completely; Ctrl+Shift+B is also the
-  // way back from there, at the width it last had when wide.
-  if (sidebar?.hidden) {
-    setShared("sidebar.collapsed", false);
+  if (!sidebar) return;
+  if (sidebar.hidden) {
+    const saved = shared("sidebar.width") ?? 223;
     run("layout.show", { id: "sidebar" });
-    run("layout.resize", { id: "sidebar", px: shared("sidebar.width") ?? 223 });
+    run("layout.resize", { id: "sidebar", px: saved < 160 ? 223 : saved });
     return;
   }
-  const width = sidebar?.size?.px;
-  const collapsing = !narrow();
-  if (collapsing) setShared("sidebar.width", width);
-  // Mods edited before the rail went by width still read the flag.
-  setShared("sidebar.collapsed", collapsing);
-  const px = collapsing ? (window()?.platform === "macos" ? 76 : 44) : (shared("sidebar.width") ?? 223);
-  // The rail owns the whole sidebar from the first frame, not when the width
-  // timer next runs. Hiding the blocks below it before the resize keeps the
-  // bottom controls on the window's edge instead of letting them jump there a
-  // frame later. Expanding shows them back with the width.
-  if (collapsing) fitRailTo(px, find(layout(), "sidebar"));
-  run("layout.resize", { id: "sidebar", px });
-  if (!collapsing) fitRailTo(px, find(layout(), "sidebar"));
+  setShared("sidebar.width", sidebar.size?.px ?? 223);
+  run("layout.hide", { id: "sidebar" });
 }
 
 // Swap the sidebar with the work column, and the panel with the terminal pane.
@@ -175,47 +161,6 @@ const storedArray = (key) => {
   return Array.isArray(value) ? value : [];
 };
 
-// The blocks in the sidebar that are not on the rail's path: everything below
-// the agents block, at any depth the layout happens to use. The rail is the
-// whole column, so those blocks step aside while it is shown.
-function railBlockIds(node) {
-  const holds = (n) => n?.content?.mod === "agents-list" || (n.children ?? []).some(holds);
-  const ids = [];
-  const collect = (n) => {
-    for (const child of n?.children ?? []) {
-      if (holds(child)) collect(child);
-      else if (child.id && !child.hidden) ids.push(child.id);
-    }
-  };
-  collect(node);
-  return ids;
-}
-
-// Put the sidebar in (or out of) rail mode for a known width. The width is
-// passed in because the caller has just asked for it: the layout still reads
-// the old one until the host applies the resize. The stored list is what a
-// restart (or a second fit) uses to put back only the blocks this hid.
-function fitRailTo(width, node) {
-  // A fully hidden sidebar keeps its rail bookkeeping untouched: the next time
-  // it is shown, the same blocks step aside (compact) or come back (wide).
-  if (node?.hidden) return false;
-  const hid = storedArray("rail.hid");
-  if (width < 160 && node) {
-    if (hid.length) return false;
-    const ids = railBlockIds(node);
-    if (!ids.length) return false;
-    localStorage.setItem("rail.hid", JSON.stringify(ids));
-    for (const id of ids) run("layout.hide", { id });
-    return true;
-  }
-  if (hid.length) {
-    for (const id of hid) run("layout.show", { id });
-    localStorage.removeItem("rail.hid");
-    return true;
-  }
-  return false;
-}
-
 function leadPanes(all) {
   const leads = new Map();
   for (const p of all) {
@@ -257,13 +202,6 @@ const SORTS = [
   { id: "spaces", label: "Spaces with agents", icon: "folder" },
 ];
 const sortOf = () => SORTS.find((s) => s.id === shared("agents.sort")) ?? SORTS[0];
-// The rail is a quick jump, not the whole list, and Ctrl+1…Ctrl+9 reach the
-// first nine spaces anyway. Past that, one ellipsis stands for the rest.
-const RAIL_MAX_SPACES = 9;
-const railShown = (cells, limit) => {
-  const shown = limit && cells.length > limit ? cells.slice(0, limit) : cells;
-  return { shown, beyond: cells.length - shown.length };
-};
 const SECTION = { 4: "Needs you", 3: "Done", 2: "Working", 1: "Idle" };
 const SECTION_STATUS = { 4: "blocked", 3: "done", 2: "working" };
 
@@ -288,7 +226,7 @@ function icon(p, size, color) {
 }
 
 // A count in a quiet pill. The number should read at a glance, not disappear
-// into the rail.
+// into a row of labels.
 const countPill = (t, n, tone = null) => div().flex_none().min_w(18).h(16).px(5).rounded(5)
   .bg(tone ? wash(tone, "16") : wash(t.foreground, "0a"))
   .border(1).border_color(tone ? wash(tone, "24") : wash(t.foreground, "0c"))
@@ -388,12 +326,12 @@ export class Sidebar extends Workspace {
       try {
       this.watchJob(cx);
       this.watchCommands(cx);
-      // The rail and a hidden sidebar cannot hold the keyboard; when the
-      // sidebar is folded away by anything but a focus claim, hand it back.
+      // A hidden sidebar cannot hold the keyboard; when it is hidden by
+      // anything but a focus claim, hand the keyboard back.
       // A claim in flight owns the moment: Alt+B may be opening the panel right
       // now, and the layout has not answered yet.
       const side = find(layout(), "sidebar");
-      if (this.kbd && Date.now() > this.pendingUntil && (!side || side.hidden || (side.size?.px ?? 0) < 160)) this.leave(cx);
+      if (this.kbd && Date.now() > this.pendingUntil && (!side || side.hidden)) this.leave(cx);
       const asked = shared("sidebar.focus");
       if (asked !== this.focusAt) {
         this.focusAt = asked;
@@ -457,15 +395,6 @@ export class Sidebar extends Workspace {
     // space away too, after the same few seconds a deleted folder gets.
     this.goneAt = new Map();
     cx.timer.every(4000, (cx) => this.sweepRemoved(cx));
-    // The rail owns the whole sidebar while collapsed, and gives it back when
-    // the sidebar is dragged wider.
-    this.fitRail();
-    // While the list is painting it already measured the width. The timer only
-    // has to look when nothing else has redrawn, so a drag still reaches the rail.
-    cx.timer.every(400, () => {
-      if (typeof this.sidePx === "number" && Date.now() - (this.sidePxAt ?? 0) < 800) this.fitRail(this.sidePx);
-      else this.fitRail();
-    });
     // Each agent's last state and when it changed (ms), kept across restarts.
     this.changed = storedObject("changed");
     this.pendingPins = storedArray("pins");
@@ -1204,7 +1133,7 @@ export class Sidebar extends Workspace {
   // What the sidebar's keys do. Each one is a row of the space menu, run against
   // a space — the selected one, else the active one — so the keyboard and the
   // menu do exactly the same thing. The layout's own keys come here too: the
-  // sidebar is mounted on the rail, and the footer and terminals list are not.
+  // sidebar is mounted only while it is shown.
   command(c, cx) {
     if (c === "dir_down" || c === "dir_up") {
       const direction = c === "dir_down" ? "down" : "up";
@@ -1319,8 +1248,8 @@ export class Sidebar extends Workspace {
     return (this.entries ?? [])[0]?.key ?? null;
   }
 
-  // Alt+B brings the list to the keyboard: a hidden sidebar opens, the rail
-  // widens to the last wide width, and the selection lands on the list. When
+  // Alt+B brings the list to the keyboard: a hidden sidebar opens at its last
+  // width and the selection lands on the list. When
   // the list already holds the keyboard, the press gives it back to the pane.
   focusSidebar(cx) {
     const node = find(layout(), "sidebar");
@@ -1335,10 +1264,6 @@ export class Sidebar extends Workspace {
     const wide = typeof saved === "number" && saved >= 160 ? saved : 223;
     if (node.hidden) {
       run("layout.show", { id: "sidebar" });
-      setShared("sidebar.collapsed", false);
-      run("layout.resize", { id: "sidebar", px: wide });
-    } else if ((node.size?.px ?? 0) < 160) {
-      setShared("sidebar.collapsed", false);
       run("layout.resize", { id: "sidebar", px: wide });
     }
     this.blurred = false;
@@ -2004,141 +1929,7 @@ export class Sidebar extends Workspace {
       .child(this.status(t, { status: st }, compact));
   }
 
-  // Collapsed, this mod is the whole sidebar: the blocks below it have nothing
-  // to show at 44 px — their mods draw nothing there — so they step aside and
-  // the rail's controls land on the window's bottom edge instead of at the
-  // bottom of one third of it. `toggleSidebar` fits at the press; this method is
-  // the width clock for a drag and the restart path.
-  fitRail(px) {
-    const sidebar = find(layout(), "sidebar");
-    fitRailTo(typeof px === "number" ? px : (sidebar?.size?.px ?? Infinity), sidebar);
-  }
-
-  // The rail's state, at the avatar's corner: a spinner while working, a "!"
-  // when it needs you, a filled dot when done, a hollow ring when idle. The
-  // idle ring is the same quiet mark the rows use; a filled dot for it read as
-  // a disabled control.
-  railMark(t, status) {
-    const corner = () => div().absolute().right(1).bottom(1).flex().items_center().justify_center();
-    if (status === "working") return corner().size(12).rounded_full().bg(t.chrome)
-      .child(svg("mods/workspace-chrome/spinner.svg").size(10).flex_none().text_color(t.accent).spin(900));
-    if (status === "blocked") return corner().size(12).rounded_full().bg(t.chrome)
-      .child(div().size(9).rounded_full().bg(t.blocked).text_size(10).font_bold().text_color(t.chrome)
-        .flex().items_center().justify_center().child("!"));
-    if (status === "done") return corner().size(6).rounded_full().bg(t.done).border(1.5).border_color(t.chrome);
-    if (status === "idle") return corner().size(6).rounded_full().bg(t.chrome)
-      .border(1.5).border_color(t.idle ?? t.dim);
-    return null;
-  }
-
-  // What the rail shows instead of the Pinned ribbon's activity readout: one
-  // mark, the count in its tooltip, so 44 px never has to carry a sentence.
-  activityTip() {
-    const all = agents();
-    const blocked = all.filter((a) => a.status === "blocked").length;
-    const working = all.filter((a) => a.status === "working").length;
-    const done = all.filter((a) => a.status === "done").length;
-    if (blocked) return `${blocked} need${blocked === 1 ? "s" : ""} you`;
-    if (working) return `${working} working`;
-    if (done) return `${done} done`;
-    return "All clear";
-  }
-
-  activityMark(t) {
-    const all = agents();
-    if (all.some((a) => a.status === "blocked")) return div().size(10).rounded_full().bg(t.blocked)
-      .flex().items_center().justify_center().text_size(9).font_bold().text_color(t.chrome).child("!");
-    if (all.some((a) => a.status === "working")) return svg("mods/workspace-chrome/spinner.svg").size(13).flex_none().text_color(t.accent).spin(900);
-    if (all.some((a) => a.status === "done")) return div().size(7).rounded_full().bg(t.done);
-    return svg("mods/workspace-chrome/circle-check.svg").size(13).flex_none().text_color(t.dim);
-  }
-
-  // The rail: a column of space avatars, whatever the list is showing — spaces
-  // in the spaces view, agents elsewhere — then activity and the palette.
-  rail(t, cells, id, limit = null) {
-    const { shown, beyond } = railShown(cells, limit);
-    return v_flex().id("sidebar-surface").relative().size_full().min_h(0).bg(t.chrome).items_center().pt(12).gap(2)
-      .border(1)
-      .border_color(this.kbPaint ? wash(t.accent, "7a") : t.chrome)
-      .when(this.kbPaint, (el) => el.bg(wash(t.accent, "08")))
-      .track_focus(this.handle)
-      .on_key_down((e, cx) => this.key(e, cx))
-      .on_key_up((e) => { if (e.key === "j" || e.key === "k") this.stopReorder(); })
-      // A press inside comes back to the list; a press anywhere else ends the
-      // keyboard mode even when the app leaves focus where it was.
-      .on_mouse_down("left", (_e, cx) => this.touch(cx))
-      .on_mouse_down_out((_e, cx) => this.blur(cx))
-      .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "sidebar-menu", kind: "popup", width: 250 }); })
-      // items_center here is what centres a cell in the 44 px rail: the cells
-      // column is its own box, so the rail's own centring does not reach them.
-      .child(v_flex().id(id).flex_1().min_h(0).pb(96).gap(2).items_center().overflow_y_scrollbar()
-        .children([
-          ...shown.map((c) => {
-            const mark = this.railMark(t, c.status);
-            return h_flex()
-              .id(`rail-${c.key}`)
-              .relative()
-              .size(28)
-              .flex_none()
-              .rounded(6)
-              .items_center()
-              .justify_center()
-              .when(c.active, (x) => x.bg(t.selected))
-              .when(!c.active, (x) => x.hover((y) => y.bg(t.hover)))
-              .tooltip(c.tip)
-              .on_click(c.act)
-              .child(div().size(20).flex_none().rounded(5).bg(c.fill)
-                .flex().items_center().justify_center()
-                .border(1).border_color(c.active ? wash(t.accent, "a0") : wash(t.foreground, "17"))
-                .text_size(10).font_semibold().text_color("#ffffff")
-                .child(c.initial))
-              .when(Boolean(mark), (x) => x.child(mark));
-          }),
-          ...(beyond > 0 ? [h_flex()
-            .id("rail-more")
-            .size(28)
-            .flex_none()
-            .rounded(6)
-            .items_center()
-            .justify_center()
-            .text_color(t.muted)
-            .cursor_pointer()
-            .hover((x) => x.bg(t.hover).text_color(t.foreground))
-            .tooltip(`${beyond} more ${beyond === 1 ? "space" : "spaces"} — Alt+F`)
-            .on_click(() => run("mod.open", { name: "agents-list" }))
-            .child(div().text_size(12).child("…"))] : []),
-        ]))
-      // Pinned to the bottom rather than left as flex siblings: a re-render
-      // used to lay the cells out first and visibly drop these to the foot.
-      .child(v_flex().id("rail-foot").absolute().left(0).right(0).bottom(0).pb(8).gap(2).items_center()
-        .child(div().id("rail-activity").size(28).flex_none().flex().items_center().justify_center()
-          .tooltip(this.activityTip())
-          .child(this.activityMark(t)))
-        .child(this.iconButton(t, "rail-palette", "mods/command-bar/list.svg", "Command palette",
-          () => run("app.palette")))
-        .child(this.iconButton(t, "rail-settings", "mods/icons/settings.svg", "Settings",
-          () => run("app.settings"))));
-  }
-
-  // The rail's cell for a pin whose space has exited. It wears the colour and
-  // initial the open tree's pin row wears, and opens a shell in the place, so
-  // collapsing the sidebar loses neither the row nor what it stands for.
-  pinCell(t, p) {
-    const tone = p.color ?? folderColor(p.folder);
-    const color = tone.startsWith("#") ? tone : (MARK[tone] ?? t[tone] ?? t.dim);
-    const name = pinLabel(p);
-    return {
-      key: `pin-${p.machine ?? ""}-${norm(p.folder)}`,
-      tip: `${p.folder} \u00b7 click to open a shell there`,
-      active: false,
-      status: null,
-      fill: color,
-      initial: initial(name),
-      act: () => this.openRow({ kind: "pin", pin: { ...p } }),
-    };
-  }
-
-  // A header control: 26px, quiet until hovered, tinted while it holds a view.
+  // A header control: 28px, quiet until hovered, tinted while it holds a view.
   iconButton(t, id, icon, tip, action, size = 14, active = false) {
     return div().id(id).size(28).flex_none().rounded(7).flex().items_center().justify_center()
       .text_color(active ? t.accent : t.muted)
@@ -2233,7 +2024,6 @@ export class Sidebar extends Workspace {
   }
 
   plainList(t, cx) {
-    const collapsed = narrow();
     const sort = sortOf();
     const byPriority = sort.id === "priority";
     // A removed worktree's agents go with its row: the view is the same picture.
@@ -2256,7 +2046,7 @@ export class Sidebar extends Workspace {
     // A kept sub-agent (one with a pane) is in agents() too: where a tree shows
     // it, it gets no row of its own. A pin must not add a second row: one row
     // per session is the rule, and the nested row is where it is working.
-    const nested = new Set(collapsed ? [] : list.flatMap((a) => subsOf(a.address).map((s) => s.t.address)));
+    const nested = new Set(list.flatMap((a) => subsOf(a.address).map((s) => s.t.address)));
     list = list.filter((a) => !nested.has(a.address));
     const tabCounts = new Map();
     for (const a of list) tabCounts.set(a.tab, (tabCounts.get(a.tab) ?? 0) + 1);
@@ -2266,25 +2056,10 @@ export class Sidebar extends Workspace {
     const rest = list.filter((a) => !a.pinned);
     list = [...pinned, ...rest];
     this.publishOrder(list.map((a) => a.address));
-    // Folded, the rail is the avatars only. Building every row and throwing it
-    // away was the delay while the sidebar was narrow.
-    if (collapsed) return this.rail(t, list.map((a) => {
-      const name = a.space_name || a.program?.name || a.address;
-      return {
-        key: a.address,
-        tip: [a.space_name, a.program?.name ?? a.address, STATE[a.status]].filter(Boolean).join(" \u00b7 "),
-        active: a.focused,
-        status: a.status,
-        fill: spaceColor(t, { id: a.space, name: a.space_name }),
-        initial: initial(name),
-        act: () => this.focusAgent(a),
-      };
-    }), "rail-agents");
-
     // Each row comes back with what it stands for, so the keyboard can walk the
     // list in the order it is drawn.
     const withKids = (a, i) => {
-      const subs = collapsed ? [] : subsOf(a.address);
+      const subs = subsOf(a.address);
       const r = row(a, i, subs);
       const mine = [{ key: `ag-${a.address}`, kind: "agent", address: a.address, pane: a.pane, spaceId: a.space, focused: a.focused }, r];
       if (this.folded.has(a.address)) return [mine];
@@ -2315,20 +2090,7 @@ export class Sidebar extends Workspace {
       const more = detail.get(a.address);
       // An agent on another machine (`vps/t7`) says which.
       const machine = a.address.includes("/") ? a.address.split("/")[0] : null;
-      if (collapsed) {
-        return h_flex()
-          .id(`ag-${a.address}`)
-          .h(26)
-          .px(8)
-          .flex_none()
-          .items_center()
-          .gap(4)
-          .hover((s) => s.bg(t.hover))
-          .on_click(() => this.focusAgent(a))
-          .child(div().flex_1().min_w(0).whitespace_nowrap().text_right().text_color(t.muted).child(String(i + 1)))
-          .child(h_flex().w(14).flex_none().items_center().justify_center().child(this.plainStatus(t, a, true)));
-      }
-      const when = this.since(a);
+const when = this.since(a);
       const idle = a.status === "idle" && !a.focused;
       const isPinned = a.pinned;
       // Under a space header the space goes without saying; an automatic tab number says nothing.
@@ -2445,8 +2207,7 @@ export class Sidebar extends Workspace {
       // keyboard mode even when the app leaves focus where it was.
       .on_mouse_down("left", (_e, cx) => this.touch(cx))
       .on_mouse_down_out((_e, cx) => this.blur(cx))
-      .when(!collapsed, (el) =>
-        el.child(
+      .child(
           h_flex()
             .pl(12)
             .pr(6)
@@ -2459,9 +2220,8 @@ export class Sidebar extends Workspace {
             .child(div().flex_1().min_w(0).truncate().text_size(12).font_medium().text_color(this.kbPaint ? t.accent : t.dim).child("Agents"))
             .child(this.iconButton(t, "ag-sort", `mods/workspace-chrome/${sort.icon}.svg`, `Sort agents: ${sort.label}`,
               () => openOverlay({ mod: "agents-list", kind: "popup", width: 230, height: 172, props: { sortMenu: true } }), 13, sort.id !== "priority")),
-        ),
-      )
-      .when(list.length === 0 && !collapsed, (el) =>
+        )
+      .when(list.length === 0, (el) =>
         el.child(div().px(14).pt(4).text_size(12).text_color(t.dim)
           .child("No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not.")),
       )
@@ -2505,8 +2265,7 @@ export class Sidebar extends Workspace {
     // One space and one pin read for this frame, whichever list draws: a place
     // whose space is gone is drawn on its own line, and a space standing in a
     // pin's place takes that pin — and its line — back, so exiting a pinned
-    // space's shell never reshuffles Pinned. The rail and the expanded tree read
-    // the same two lists, so collapsing changes the drawing and nothing else.
+    // space's shell never reshuffles Pinned.
     const spaceList = frameCache("spaces", spaces);
     // One pane snapshot for this frame. `place` copies the whole list per call.
     const paneList = frameCache("panes", panes);
@@ -2526,18 +2285,15 @@ export class Sidebar extends Workspace {
       const p = pinOfSpace(s);
       return p && !p.named && !s?.named ? pinLabel(p) : this.spaceName(s);
     };
-    // One layout read for the width, the rail and the header. `layout()` copies
-    // the whole tree, and this frame used to ask for it twice.
+    // One layout read for the width and the header. `layout()` copies the
+    // whole tree, and this frame used to ask for it twice.
     const sort = sortOf();
     const sidePx = find(frameCache("layout", layout), "sidebar")?.size?.px ?? Infinity;
-    this.sidePx = sidePx;
-    this.sidePxAt = Date.now();
     // Priority and Grouped by space are Herdr's own list; only the third view is
     // drawn the way this mod draws spaces.
     if (sort.id !== "spaces") return this.plainList(t, cx);
-    const collapsed = sidePx < 160;
-    // Search, sort and hide live in the header; the count gives way first when
-    // the sidebar is narrow.
+    // Search, sort and hide live in the header; the count gives way first in
+    // a narrow panel.
     const roomy = sidePx >= 210;
     // A checkout on its way out keeps its agents until git is done: the space is
     // still there, and its row says it is leaving.
@@ -2560,7 +2316,7 @@ export class Sidebar extends Workspace {
     this.hold(list);
     // A kept sub-agent (one with a pane) is in agents() too: where a tree shows
     // it, it gets no row of its own, unless it's pinned.
-    const nested = new Set(collapsed ? [] : list.flatMap((a) => subsOf(a.address).map((s) => s.t.address)));
+    const nested = new Set(list.flatMap((a) => subsOf(a.address).map((s) => s.t.address)));
     list = list.filter((a) => a.pinned || !nested.has(a.address));
     const tabCounts = new Map();
     for (const a of list) tabCounts.set(a.tab, (tabCounts.get(a.tab) ?? 0) + 1);
@@ -2602,56 +2358,10 @@ export class Sidebar extends Workspace {
     const rest = list.filter((a) => !a.pinned);
     list = [...pinned, ...rest];
 
-    // Folded, the rail is the spaces' avatars. The tree below is what the open
-    // sidebar draws; building it here and discarding it was the delay.
-    if (collapsed) {
-      // A worktree is a checkout under its repo, not another space: counting it
-      // here made the rail show six cells for five places. The rail lists the
-      // places, each with its avatar; the checkout stays in the expanded tree and search.
-      // A worktree is a checkout under its repo, never a place of its own; the
-      // shared rule knows one even after its shell cds out.
-      const places = spaceList.filter((sp) => !this.isWorktree(sp) && !removed.has(sp.id));
-      // The same places, in the same order both lists draw: pinned slots first,
-      // then needs you, done, working, idle. Collapsing the sidebar must not
-      // reshuffle the avatars, and a status tick must move a cell only when it
-      // moves the row.
-      // A pin whose space has exited keeps its slot here too. The open tree
-      // draws that row from the pin alone; reading only the live spaces made the
-      // cell vanish with the shell — the one thing a pin is for.
-      const byId = new Map(places.map((sp) => [sp.id, sp]));
-      // Ctrl+1…Ctrl+9 select by the app's own space index, not the rail's: after
-      // grouping, the nth cell is not the nth space. Only a cell whose key really
-      // selects it names that key.
-      const appAt = new Map(spaceList.map((sp, i) => [sp.id, i]));
-      const cell = (sp) => {
-        const at = appAt.get(sp.id);
-        const p = pinOfSpace(sp);
-        const name = p && !p.named && !sp.named ? pinLabel(p) : this.spaceName(sp);
-        return {
-          key: sp.id,
-          tip: [name, STATE[sp.status], at != null && at < RAIL_MAX_SPACES ? `Ctrl+${at + 1}` : null].filter(Boolean).join(" \u00b7 "),
-          active: sp.active,
-          status: sp.status,
-          fill: spaceColor(t, sp),
-          initial: initial(name),
-          act: () => run("space.select", { id: sp.id }),
-        };
-      };
-      const cells = [];
-      for (const { p, s } of pinsNow) {
-        const sp = s ? byId.get(s.id) : null;
-        if (sp) { byId.delete(sp.id); cells.push(cell(sp)); }
-        // A live worktree is not a place: it stays under its repo in the tree.
-        else if (!s) cells.push(this.pinCell(t, p));
-      }
-      for (const sp of orderedPlaces([...byId.values()], [])) cells.push(cell(sp));
-      return this.rail(t, cells, "rail-spaces", RAIL_MAX_SPACES);
-    }
-
-    // Each row comes back with the thing it stands for, so the keyboard can walk
-    // the list in the order it is drawn.
+    // Each row comes back with the thing it stands for, so the keyboard can
+    // walk the list in the order it is drawn.
     const withKids = (a, i, nest = 0) => {
-      const subs = collapsed ? [] : subsOf(a.address);
+      const subs = subsOf(a.address);
       const r = row(a, i, subs, nest);
       const mine = [{ key: `ag-${a.address}`, kind: "agent", address: a.address, pane: a.pane, spaceId: a.space, focused: a.focused }, r];
       if (this.folded.has(a.address)) return [mine];
@@ -2710,21 +2420,7 @@ export class Sidebar extends Workspace {
       // The tree gutter follows the row's own indent (a worktree's agents are
       // one level deeper than a repo's).
       const gutter = 30 + Math.max(0, nest - 1) * 29;
-      if (collapsed) {
-        return h_flex()
-          .id(`ag-${a.address}`)
-          .h(28)
-          .px(8)
-          .flex_none()
-          .items_center()
-          .gap(4)
-          .when(a.focused, (el) => el.bg(wash(t.accent, "18")))
-          .when(!a.focused, (el) => el.hover((s) => s.bg(wash(t.foreground, "0c"))))
-          .on_click(() => this.focusAgent(a))
-          .child(div().flex_1().min_w(0).whitespace_nowrap().text_size(11).text_right().text_color(a.focused ? t.foreground : wash(t.muted, "cc")).child(String(i + 1)))
-          .child(h_flex().w(14).flex_none().items_center().justify_center().child(this.status(t, a, true)));
-      }
-      const when = this.since(a);
+const when = this.since(a);
       const idle = a.status === "idle" && !a.focused;
       const isPinned = a.pinned;
       // Under a space header the space goes without saying; an automatic tab number says nothing.
@@ -2921,7 +2617,10 @@ export class Sidebar extends Workspace {
           // only thing left saying how much is inside, so it earns a pill.
           .when(open, (el) => el.child(div().flex_none().text_size(10).font_medium().text_color(t.dim).child(String(count))))
           .when(!open, (el) => el.child(countPill(t, count)))
-          .child(div().h(1).flex_1().bg(wash(t.foreground, "07")))
+          // The Pinned ribbon leads straight to its readout: a hairline between
+          // the count and that one status mark is just a line to step over.
+          .when(pinnedSection, (el) => el.child(div().flex_1()))
+          .when(!pinnedSection, (el) => el.child(div().h(1).flex_1().bg(wash(t.foreground, "07"))))
           .when(pinnedSection, (el) => el.child(activityReadout(t)))
           .when(!pinnedSection, (el) => el.child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none().text_color(t.dim)));
       };
@@ -3385,8 +3084,8 @@ export class Sidebar extends Workspace {
         .child(svg("mods/workspace-chrome/plus.svg").size(12))
         .child("New space there");
 
-      // The pins were read once at the top of the frame: the rail and the Pinned
-      // section use the same slots. A pin whose space is gone still names a repo:
+      // The pins were read once at the top of the frame. A pin whose space is
+      // gone still names a repo:
       // its unopened checkouts and the worktree spaces that hang under no space
       // any more stay under it, so closing a space hides nothing that belongs to
       // the place.
@@ -3423,8 +3122,8 @@ export class Sidebar extends Workspace {
       const drawnPinWorktrees = new Set();
       const drawnPinCheckouts = new Set();
       for (const m of machineList) {
-        // The one order the rail, this tree and the sheet share: pinned places
-        // in their slots, then what needs you, done, working, idle.
+        // The one order this tree and the sheet share: pinned places in their
+        // slots, then what needs you, done, working, idle.
         const mine = orderedPlaces(top.filter((s) => (s.machine ?? null) === m), pinsNow);
         const mid = `mach-${m ?? "local"}`;
         const open = !this.machinesFolded.has(m ?? "");
@@ -3573,8 +3272,7 @@ export class Sidebar extends Workspace {
       // keyboard mode even when the app leaves focus where it was.
       .on_mouse_down("left", (_e, cx) => this.touch(cx))
       .on_mouse_down_out((_e, cx) => this.blur(cx))
-      .when(!collapsed, (el) =>
-        el.child(
+      .child(
           h_flex()
             .px(11)
             .h(40)
@@ -3591,9 +3289,8 @@ export class Sidebar extends Workspace {
             .child(h_flex().flex_none().gap(2).items_center()
               .child(this.iconButton(t, "ag-sort", `mods/workspace-chrome/${sort.icon}.svg`, `Sort agents: ${sort.label}`,
                 () => openOverlay({ mod: "agents-list", kind: "popup", width: 230, height: 172, props: { sortMenu: true } }), 13, sort.id !== "priority"))),
-        ),
-      )
-      .when(list.length === 0 && !bySpaces && !collapsed, (el) =>
+        )
+      .when(list.length === 0 && !bySpaces, (el) =>
         el.child(v_flex().flex_none().px(20).pt(34).gap(7).items_center()
           .child(div().size(36).rounded(10).bg(wash(t.foreground, "06")).border(1).border_color(wash(t.foreground, "0c"))
             .flex().items_center().justify_center()
