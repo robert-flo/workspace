@@ -11,7 +11,8 @@ import {
   onGitRefresh, takeGitAsk, touchWorkspace, listedCheckouts, pictureKey,
   beginPaint, endPaint, frameCache, spaceRecord, pinSpace, persistWorkspace, spaceRead, inside,
   checkoutRecordOf, groupKeyOf, worktreeSiblings, movePathWithin, machineIndexOf,
-  orderedPaths, orderedPlaces, ribbonPins, agentFolders, dedupeSessions, SEP, programTile
+  orderedPaths, orderedPlaces, ribbonPins, agentFolders, dedupeSessions, SEP, programTile,
+  shortcutOf
 } from "./workspace-engine.js";
 
 // Close a space once. A deleted folder and a removed checkout are noticed by
@@ -3487,6 +3488,9 @@ export class Sidebar extends Workspace {
       };
       rows = groups.flatMap((g) => [header(g), ...(this.folded.has(g.id) ? [] : g.members.flatMap(withKids))]);
     }
+    // The key shown on New space is the binding the person actually has; the
+    // search sheet reads the same keymap for its own New space hint.
+    const newKey = shortcutOf("command-bar.new_space") || shortcutOf("agents-list.new_space") || shortcutOf("space.new");
 
     return v_flex()
       .id("sidebar-surface")
@@ -3551,7 +3555,8 @@ export class Sidebar extends Workspace {
             .hover((x) => x.bg(wash(t.accent, "26")).text_color(t.foreground))
             .on_click(() => this.newSpace())
             .child(svg("mods/icons/plus.svg").size(12))
-            .child(div().text_size(12).font_medium().child("New space")))]
+            .child(div().text_size(12).font_medium().child("New space"))
+            .when(Boolean(newKey), (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(newKey))))]
         : [...rows,
           // Where the list ends is worth saying: an empty tail of the sidebar
           // otherwise reads as a list that stopped drawing. The action is a
@@ -3562,7 +3567,9 @@ export class Sidebar extends Workspace {
             .hover((x) => x.bg(wash(t.foreground, "0b")).text_color(t.muted))
             .on_click(() => this.newSpace())
             .child(svg("mods/icons/plus.svg").size(12).flex_none())
-            .child(div().text_size(11).child("New space"))], "spaces", { padTop: 3, padBottom: 3 }));
+            .child(div().text_size(11).child("New space"))
+            .child(div().flex_1())
+            .when(Boolean(newKey), (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(newKey)))], "spaces", { padTop: 3, padBottom: 3 }));
     } finally { endPaint(); }
   }
 }

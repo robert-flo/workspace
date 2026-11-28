@@ -56,8 +56,8 @@ button showing the current sidebar state whose tooltip names the next one
 (full → compact rail → hidden, the same cycle as `Ctrl+Shift+B`) — then Files
 and Changes — 28 px icon buttons with tooltips — which open the panel and
 remember the choice per space. There is no palette or new-space button in the
-bar: the palette lives in the footer, and the quiet row at the end of the list
-and the key create spaces. Every colour is read from `theme()`, so the bar
+bar: the palette lives in the footer, and the quiet row at the end of the list,
+with its key in dim type, creates spaces. Every colour is read from `theme()`, so the bar
 follows the Omarchy theme and both appearances.
 
 **The work area**, `canvas` background, 10 px padding and 10 px gaps: the active
@@ -556,7 +556,8 @@ so read the file, never a copy of its hex values.
   sidebar to the right and back, `Ctrl+Shift+D` opens a new-worktree dialog.
 - `Alt+F` then typing `herd` narrows the sheet to matching spaces and agents;
   `↑`/`↓` move the highlight; `Enter` switches; `Ctrl+P` pins the highlighted row
-  and it appears under `Pinned` at the top with a filled pin; `Ctrl+D` on an agent
+  and it appears under `Pinned` at the top. The pin mark shows on the highlighted
+  or hovered row and clicking it runs the same action; `Ctrl+D` on an agent
   opens the confirmation instead of closing it.
 - `node tests/bindings.test.mjs` passes: every key in `keys.json` has a row in
   `docs/bindings.md`, the page names nothing the file lost, and the file block on

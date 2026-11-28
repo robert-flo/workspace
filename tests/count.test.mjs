@@ -105,7 +105,7 @@ check("the pin is drawn after the tail and the fold control",
 
 // The sheet's pin marker is the row's last child after a flexible label, so
 // it sits at the end. Guard the flexible label.
-const markerAt = palette.indexOf(".child(marker(pinShown && Boolean(r.inPins)");
+const markerAt = palette.indexOf(".child(marker(pinShown && !removal");
 const rowAt = palette.lastIndexOf("if (r.kind === \"space\")", markerAt);
 const row = rowAt >= 0 && markerAt > rowAt ? palette.slice(rowAt, markerAt) : "";
 check("the sheet's space label takes the slack before its pin marker",

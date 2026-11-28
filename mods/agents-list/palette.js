@@ -945,6 +945,14 @@ export class Palette extends Workspace {
     // The right-hand column: a pin, a spinner and a status dot sit in the same
     // 16px slot on every row, so they line up down the list.
     const marker = (el) => div().w(16).h_full().flex_none().flex().items_center().justify_center().child(el);
+    // The same pin action Ctrl+P uses on the selected row. A click must not
+    // also open the row, and the marker keeps its slot when there is no pin.
+    const pinButton = (r, pinned) => div().size(18).flex_none().rounded(5).flex()
+      .items_center().justify_center().text_color(t.accent)
+      .tooltip(pinned ? "Unpin space" : "Pin space to the top")
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_click((_e, cx) => { cx.stop_propagation(); this.pinRow(this.paletteRow(r)); })
+      .child(svg(`mods/icons/${pinned ? "pin-off" : "pin"}.svg`).size(12));
 
     // Where a dragged space sits among the spaces of its machine, worktrees
     // aside: the same list `space.move` indexes. A drop line compares these
@@ -1043,8 +1051,8 @@ export class Palette extends Workspace {
             .bg(wash(t.foreground, "0c")).text_size(10).text_color(wash(t.muted, "cc")).flex().items_center().child(branch)))
           .when(Boolean(s.machine), (el) => el.child(div().flex_none().max_w(90).truncate().text_size(10).text_color(wash(t.muted, "cc")).child(s.machine)))
           .when(Boolean(removal), (el) => el.child(div().flex_1()).child(removalTag(t, removal)))
-          .child(marker(pinShown && Boolean(r.inPins) && !this.isWorktree(s) && Boolean(this.spacePin(s))
-            ? svg("mods/icons/pin-off.svg").size(12).flex_none().text_color(t.accent)
+          .child(marker(pinShown && !removal && !this.isWorktree(s)
+            ? pinButton(r, Boolean(this.spacePin(s)))
             : div()));
       }
       if (r.kind === "pin") {
@@ -1069,7 +1077,7 @@ export class Palette extends Workspace {
           // No folder: where a shell starts is Herdr's bookkeeping, and a pin is
           // read by its name. Only another machine is worth saying out loud.
           .when(Boolean(r.machine ?? r.on), (el) => el.child(div().flex_none().max_w(90).truncate().text_size(10).text_color(wash(t.muted, "cc")).child(r.machine ?? r.on)))
-          .child(pinShown ? svg("mods/icons/pin-off.svg").size(12).flex_none().text_color(t.accent) : div().w(12).flex_none());
+          .child(pinShown ? pinButton(r, true) : div().w(12).flex_none());
       }
       if (r.kind === "worktree") {
         const c = r.c;

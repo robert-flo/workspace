@@ -262,13 +262,15 @@ check("a pinned row shows its pin only on hover or focus",
 check("a pinned place shows the unpin mark, not the add-pin mark",
   /rowHovered \? svg\("mods\/icons\/pin-off.svg"\)/.test(sidebar));
 check("the sheet shows the unpin mark on its pinned rows too",
-  /pinShown \? svg\("mods\/icons\/pin-off.svg"\)/.test(palette));
+  /pinned \? "pin-off" : "pin"/.test(palette));
+check("the sheet's pin click runs the shared pin action",
+  /this\.pinRow\(this\.paletteRow\(r\)\)/.test(palette));
 check("the space menu does not offer to pin a worktree",
   /isWorktreeSpace \? \[\] : \[\{ id: "sm-pin"/.test(sidebar));
 check("the shared pin row refuses a worktree",
   /if \(this\.isWorktree\(r\.s\)\) return notify\(\{/.test(core));
 check("a worktree row draws no pin in the sheet",
-  /!this\.isWorktree\(s\) && Boolean\(this\.spacePin\(s\)\)/.test(palette));
+  /pinShown && !removal && !this\.isWorktree\(s\)/.test(palette));
 
 console.log(failures ? `\n${failures} pinned-space check(s) failed` : "all pinned-space checks passed");
 process.exit(failures ? 1 : 0);
