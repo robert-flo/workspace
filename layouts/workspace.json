@@ -5,7 +5,7 @@
     "version": "0.1.14"
   },
   "type": "row",
-  "divider": { "width": 1, "color": "border" },
+  "divider": { "width": 1, "color": "#25302c" },
   "children": [
     {
       "id": "sidebar",
@@ -61,6 +61,8 @@
       "max": 480,
       "background": "chrome",
       "shadow": "md",
+      "divider": { "width": 1, "color": "#25302c" },
+      "window_drag": true,
       "resizable": false
     },
     {
@@ -96,6 +98,7 @@
                   },
                   "radius": 12,
                   "gap": 8,
+                  "veil": 0.25,
                   "lone": true,
                   "header": {
                     "content": {

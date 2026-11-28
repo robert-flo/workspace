@@ -17,9 +17,9 @@ function find(node, id) {
 const wash = (c, a = "14") => (/^#[0-9a-fA-F]{6}$/.test(c ?? "") ? c + a : c);
 
 // The agents header's count, and the label above each block.
-const countPill = (t, n) => div().flex_none().min_w(18).h(16).px(5).rounded(5)
+const countPill = (t, n) => div().flex_none().min_w(18).h(16).px(5).rounded(8)
   .bg(wash(t.foreground, "0a")).border(1).border_color(wash(t.foreground, "0c"))
-  .text_size(9).font_medium().text_color(t.muted).flex().items_center().justify_center().child(String(n));
+  .text_size(10).font_medium().text_color(t.muted).flex().items_center().justify_center().child(String(n));
 
 // The row's mark. An agent carries its program's own tile and glyph. Anything
 // else is a terminal, and keeps the app's own terminal icon: Herdr's table
@@ -34,7 +34,7 @@ function appTile(t, p, size = 22, glyph = 13.5) {
     ? (prog.tint ? svg(prog.icon).size(glyph).flex_none().text_color(prog.color ?? t.foreground)
       : image(prog.icon).w(glyph).h(glyph).flex_none())
     : null;
-  return div().size(size).flex_none().rounded(7)
+  return div().size(size).flex_none().rounded(8)
     .bg(known ? wash(prog.tile, "2e") : wash(t.foreground, "08"))
     .border(1).border_color(known ? wash(prog.tile, "3c") : wash(t.foreground, "10"))
     .flex().items_center().justify_center()
@@ -109,10 +109,11 @@ export default class Terminals extends View {
     if (narrow) return div().size_full().bg(t.chrome);
     const button = (id, icon, label) => {
       const on = Boolean(panel && !panel.hidden && body?.active === id);
-      return div().id(`panel-${id}`).size(24).flex_none().rounded(6).flex().items_center().justify_center()
+      return div().id(`panel-${id}`).size(28).flex_none().rounded(8).flex().items_center().justify_center()
         .when(on, (el) => el.bg(wash(t.accent, "1a")).text_color(t.accent))
         .when(!on, (el) => el.text_color(t.muted).hover((s) => s.bg(wash(t.foreground, "0e")).text_color(t.foreground)))
         .tooltip(label)
+        .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
         .on_click(() => {
           if (on) run("layout.hide", { id: "panel" });
           else { run("layout.select", { stack: "panel-body", child: id }); run("layout.show", { id: "panel" }); }
@@ -127,19 +128,20 @@ export default class Terminals extends View {
       .child(div().w(1).h(14).mx(1).flex_none().bg(wash(t.foreground, "10")))
       // A new terminal is the same kind of control as Files and Changes beside
       // it, so it reads the same: quiet at rest, the text colour under the pointer.
-      .child(div().id("terminal-new").size(24).flex_none().rounded(6).flex().items_center().justify_center()
+      .child(div().id("terminal-new").size(28).flex_none().rounded(8).flex().items_center().justify_center()
         .text_color(t.muted)
         .hover((s) => s.bg(wash(t.foreground, "0e")).text_color(t.foreground))
         .tooltip("New terminal")
+        .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
         .on_click(() => run("tab.new", {})).child(svg("mods/icons/plus.svg").size(13)));
 
     return v_flex().size_full().min_h(0).bg(t.chrome).text_size(13)
-      .child(h_flex().h(38).pl(narrow ? 0 : 10).pr(narrow ? 0 : 6).gap(5).items_center()
+      .child(h_flex().h(40).pl(narrow ? 0 : 10).pr(narrow ? 0 : 6).gap(5).items_center()
         .when(narrow, (el) => el.justify_center())
         .border_t(1).border_color(wash(t.border, "55"))
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "sidebar-menu", kind: "popup", width: 250 }); })
         .when(!compact, (el) => el.child(h_flex().flex_1().min_w(0).gap(7).items_center()
-          .child(div().flex_none().text_size(11.5).text_color(t.dim).child("Terminals"))
+          .child(div().flex_none().text_size(12).text_color(t.dim).child("Terminals"))
           .child(countPill(t, rows.length))))
         .when(compact && !narrow, (el) => el.child(div().flex_1()))
         .when(!narrow, (el) => el.child(tools)))
@@ -148,11 +150,11 @@ export default class Terminals extends View {
         .children(rows.map((p) => {
           const tab = tabs[order.get(p.tab)], multi = tabs.length > 1;
           const title = p.title || p.program?.name || "Terminal";
-          return h_flex().id(`term-${p.pane}`).relative().h(narrow ? 26 : 28).flex_none().mx(narrow ? 0 : 3).px(narrow ? 0 : 6).gap(narrow ? 2 : 7).items_center().rounded(7)
+          return h_flex().id(`term-${p.pane}`).relative().h(narrow ? 26 : 28).flex_none().mx(narrow ? 0 : 3).px(narrow ? 0 : 6).gap(narrow ? 2 : 7).items_center().rounded(8)
             .cursor_pointer()
+            .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
             .when(narrow, (el) => el.justify_center().tooltip(title))
-            .when(p.focused, (e) => e.bg(wash(t.accent, "16")))
-            .when(!p.focused, (e) => e.hover((s) => s.bg(wash(t.foreground, "0b"))))
+            .hover((s) => s.bg(wash(t.foreground, "0b")))
             .on_click(() => { run("tab.select", { id: p.tab }); run("pane.focus", { pane: p.pane }); })
             .on_mouse_down("right", (_e, cx) => {
               cx.stop_propagation();
@@ -166,7 +168,7 @@ export default class Terminals extends View {
               .text_color(p.focused ? t.foreground : t.muted)
               .child(title)))
             .when(!narrow && multi && Boolean(tab), (el) => el.child(div().flex_none().max_w(64).truncate().px(5).h(16).rounded(4)
-              .bg(wash(t.foreground, "08")).text_size(9.5).text_color(t.dim).flex().items_center().child(tab.name)))
+              .bg(wash(t.foreground, "08")).text_size(10).text_color(t.dim).flex().items_center().child(tab.name)))
             // The row's state, drawn the way the agents' rows draw it: a ring
             // that turns while the program works, a dot otherwise. One fixed
             // box for both, so a change of state never nudges the title.
@@ -175,13 +177,13 @@ export default class Terminals extends View {
               .when(p.status === "working", (d) => d
                 .child(svg("mods/workspace-chrome/spinner.svg").size(11).flex_none().text_color(t.accent).spin(900)))
               .when(p.status !== "working", (d) => d
-                .child(div().size(6).flex_none().rounded(3).bg(t[p.status] ?? t.dim)))));
+                .child(div().size(6).flex_none().rounded(4).bg(t[p.status] ?? t.dim)))));
         }))
         .when(!rows.length, (el) => el.child(v_flex().px(narrow ? 0 : 10).pt(narrow ? 12 : 18).gap(6).items_center()
           .child(div().size(30).rounded(8).bg(wash(t.foreground, "06")).border(1).border_color(wash(t.foreground, "0c"))
             .flex().items_center().justify_center()
             .child(svg("mods/icons/terminal.svg").size(15).text_color(t.muted)))
-          .when(!narrow, (el) => el.child(div().text_size(12.5).font_medium().text_color(t.muted).child("No terminals")))
-          .when(!narrow, (el) => el.child(div().text_size(10.5).text_color(wash(t.muted, "cc")).child("Ctrl+Shift+T opens one"))))));
+          .when(!narrow, (el) => el.child(div().text_size(13).font_medium().text_color(t.muted).child("No terminals")))
+          .when(!narrow, (el) => el.child(div().text_size(11).text_color(wash(t.muted, "cc")).child("Ctrl+Shift+T opens one"))))));
   }
 }

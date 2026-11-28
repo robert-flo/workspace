@@ -58,17 +58,21 @@ a `blocked` chip when something needs you, a spinner with the working count, a
 sidebar control — full sidebar, compact rail, hidden — with the current state
 filled and a tooltip on each segment, so the hidden state is never a dead end;
 then a command-palette button — three lines, the last one short, reading as the
-command list — and a new-space `+`, each with a tooltip. Every colour is read from
-`theme()`, so the bar follows the Omarchy theme and both appearances.
+command list — and a new-space `+`, each with a tooltip. Between them sits one 28 px
+sidebar button showing the current state; one click cycles full → rail → hidden,
+the same states as `Ctrl+Shift+B`. Three near-identical toggles read as three
+switches nobody dares press. Every colour is read from `theme()`, so the bar
+follows the Omarchy theme and both appearances.
 
 **The work area**, `canvas` background, 10 px padding and 10 px gaps: the active
 tab as cards — 12 px radius, 1 px `border` (the same 1 px in `accent` while the
 pane has the keyboard, so focus never shifts the terminal), `background` fill,
 8 px between panes, framed even when the tab has a
-single pane, with a soft shadow under the group and along the sidebar's edge.
-Terminal text sits 16 px from the top and 14 px from the side, at 1.15 line
-height. Every pane also carries a `glass-pane` header, 5000 px tall: a 30 px
-strip in `surface` with a hairline under it shows the program's tile, its
+single pane, with a soft shadow under the group and along the sidebar's edge,
+and a 0.25 veil over panes that are not focused. Terminal text sits 16 px from
+the top and 14 px from the side, at 1.15 line height. Every pane also carries a
+`glass-pane` header, 5000 px tall: a 32 px strip in `surface` with a hairline
+under it shows the program's tile, its
 name, its folder and its state, plus split, zoom and close buttons. The rest
 is transparent and runs `pane.focus`, so moving the pointer onto a terminal
 still focuses it. Herdr's hover reveal can leave its container drawn after
@@ -83,6 +87,19 @@ the agent counts, and its control brings the sidebar back at the width it last
 had when wide. `Ctrl+Shift+B` is also a way back from hidden.
 
 The whole window has no title bar; on macOS the traffic lights sit at (12, 16).
+The sidebar's chrome drags the window, while its rows and buttons stop the
+press so a click stays a click. Every hairline — the sidebar's lower edge, the
+command bar's lower edge, the two vertical dividers — is the same opaque
+`#25302c`, not an alpha border that changes colour over each surface.
+
+**Visual system.** The bar is 40 px, rows and controls sit on a 4 px grid at
+28 px, and text uses only 10 / 11 / 12 / 13 px. Icons are drawn on a 24 px grid
+at 1.75 stroke (16 px grid icons at 1.2), so no control mixes glyph weights.
+Corners are 4 px for chips, 8 px for controls and rows, 12 px for cards — the
+sidebar keeps its older, subtler 5 / 6 / 7 px radii. Space avatars keep white
+initials on their solid colours. Counts are always the same quiet pill, and
+selection is always a 2 px accent spine plus medium text, never a filled row.
+The only looping motion is the slow breath of a `Needs you` chip.
 
 ## How it behaves
 
@@ -91,9 +108,10 @@ The whole window has no title bar; on macOS the traffic lights sit at (12, 16).
 - *working*: a spinning ring in `theme.accent` (900 ms per turn) at the row's
   trailing edge, and in the group header a dot of the same colour. The terminals
   list shows a 6 px accent dot for the same terminal.
-- *blocked*: a `Needs you` chip — `blocked` at 12 % fill, `9.5 px` semibold — in
-  the row, the same chip in a full-width header, and just `!` in a compact row
-  where the header already says it.
+- *blocked*: a `Needs you` chip — `blocked` at 12 % fill, `10 px` semibold,
+  breathing between 62 % and full opacity every 1.6 s — in the row, the same
+  chip in a full-width header, and just `!` in a compact row where the header
+  already says it. It is the window's one piece of looping motion.
 - *done*: a filled 6 px dot in `theme.done`. The row stays in the `Done` group
   after you look at it (it becomes idle) until you leave the space, so a finish
   you just noticed does not jump away under the pointer.

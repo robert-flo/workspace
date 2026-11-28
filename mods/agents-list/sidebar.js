@@ -11,7 +11,7 @@ import {
   onGitRefresh, takeGitAsk, touchWorkspace, listedCheckouts, pictureKey,
   beginPaint, endPaint, frameCache, spaceRecord, pinSpace, persistWorkspace, spaceRead, inside,
   checkoutRecordOf, groupKeyOf, worktreeSiblings, movePathWithin, machineIndexOf,
-  orderedPaths, orderedPlaces, ribbonPins, agentFolders, dedupeSessions, SEP, programTile,
+  orderedPaths, orderedPlaces, ribbonPins, agentFolders, dedupeSessions, SEP, programTile
 } from "./workspace-engine.js";
 
 // Close a space once. A deleted folder and a removed checkout are noticed by
@@ -59,10 +59,10 @@ const removalTag = (t, removal) => {
   if (removal.status === "removing") {
     return h_flex().flex_none().gap(5).items_center()
       .child(div().frames(["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"], 90).text_size(10).text_color(t.dim))
-      .child(div().text_size(9.5).text_color(t.dim).child("Removing…"));
+      .child(div().text_size(10).text_color(t.dim).child("Removing…"));
   }
   return h_flex().flex_none().gap(4).items_center().tooltip(removal.error)
-    .child(div().text_size(9.5).text_color(t.blocked).child("Couldn't remove"));
+    .child(div().text_size(10).text_color(t.blocked).child("Couldn't remove"));
 };
 
 // The list's bar: this far in from the top and bottom, and the width of the
@@ -291,7 +291,7 @@ function icon(p, size, color) {
 const countPill = (t, n, tone = null) => div().flex_none().min_w(18).h(16).px(5).rounded(5)
   .bg(tone ? wash(tone, "16") : wash(t.foreground, "0a"))
   .border(1).border_color(tone ? wash(tone, "24") : wash(t.foreground, "0c"))
-  .text_size(9).font_medium().text_color(tone ?? t.muted).flex().items_center().justify_center().child(String(n));
+  .text_size(10).font_medium().text_color(tone ?? t.muted).flex().items_center().justify_center().child(String(n));
 
 export class Sidebar extends Workspace {
   init(_props, cx) {
@@ -971,7 +971,7 @@ export class Sidebar extends Workspace {
     const repo = tree || same(g.name) ? "" : g.name;
     // The counts keep a width of their own, so a branch coming and going never
     // moves them and they line up down the list.
-    const count = (n, glyph, tone) => div().w(20).flex_none().text_right().text_size(9.5)
+    const count = (n, glyph, tone) => div().w(20).flex_none().text_right().text_size(10)
       .font_medium().text_color(tone).child(`${glyph}${n}`);
     // One tail, as the app's own spaces list draws it: "herdr \u00b7 spike \u21912 \u21931".
     // It grows from its text's width (`flex_auto`, not `flex_1`, whose zero basis
@@ -986,7 +986,7 @@ export class Sidebar extends Workspace {
       .gap(4)
       .justify_end()
       .items_center()
-      .when(Boolean(where), (el) => el.child(div().min_w(0).truncate().text_size(9.5)
+      .when(Boolean(where), (el) => el.child(div().min_w(0).truncate().text_size(10)
         .text_color(t.dim).child(where)))
       .when(g.ahead > 0, (el) => el.child(count(g.ahead, "\u2191", t.ansi2)))
       .when(g.behind > 0, (el) => el.child(count(g.behind, "\u2193", t.ansi1)));
@@ -1876,7 +1876,7 @@ export class Sidebar extends Workspace {
         .cursor_pointer()
         .on_click(it.act)
         .child(svg(`mods/icons/${it.icon}.svg`).size(14).flex_none())
-        .child(div().flex_1().min_w(0).truncate().text_size(12.5).child(it.label));
+        .child(div().flex_1().min_w(0).truncate().text_size(13).child(it.label));
     };
     let seen = -1;
     return v_flex().id(menu.kind === "agent" ? "agent-menu" : "space-menu").p(6).gap(1).bg(t.popover).text_size(13)
@@ -1916,7 +1916,7 @@ export class Sidebar extends Workspace {
       .w_full()
       .p(6)
       .bg(t.popover)
-      .text_size(12.5)
+      .text_size(13)
       .child(div().px(8).pt(5).pb(7).text_size(10).font_semibold().text_color(t.muted).child("SORT AGENTS"))
       .children(SORTS.map((s) => h_flex()
         .id(`sort-${s.id}`)
@@ -1966,11 +1966,11 @@ export class Sidebar extends Workspace {
       .pl(nest > 0 ? 11 + nest * 29 : 40)
       .pr(7)
       .rounded(7)
-      .h(27)
+      .h(28)
       .flex_none()
       .gap(0)
       .items_center()
-      .text_size(11.5)
+      .text_size(12)
       .when(this.kbPaint && this.sel === `sub-${k.address}`, (el) => el.bg(wash(t.accent, "26")))
       .hover((s) => s.bg(wash(t.foreground, "0b")))
       .on_click(() => this.focusAgent(k))
@@ -2003,7 +2003,7 @@ export class Sidebar extends Workspace {
     if (status === "working") return corner().size(12).rounded_full().bg(t.chrome)
       .child(svg("mods/workspace-chrome/spinner.svg").size(10).flex_none().text_color(t.accent).spin(900));
     if (status === "blocked") return corner().size(12).rounded_full().bg(t.chrome)
-      .child(div().size(9).rounded_full().bg(t.blocked).text_size(8).font_bold().text_color(t.chrome)
+      .child(div().size(9).rounded_full().bg(t.blocked).text_size(10).font_bold().text_color(t.chrome)
         .flex().items_center().justify_center().child("!"));
     if (status === "done") return corner().size(6).rounded_full().bg(t.done).border(1.5).border_color(t.chrome);
     if (status === "idle") return corner().size(6).rounded_full().bg(t.chrome)
@@ -2036,7 +2036,7 @@ export class Sidebar extends Workspace {
             return h_flex()
               .id(`rail-${c.key}`)
               .relative()
-              .size(26)
+              .size(28)
               .flex_none()
               .rounded(6)
               .items_center()
@@ -2048,13 +2048,13 @@ export class Sidebar extends Workspace {
               .child(div().size(20).flex_none().rounded(5).bg(c.fill)
                 .flex().items_center().justify_center()
                 .border(1).border_color(c.active ? wash(t.accent, "a0") : wash(t.foreground, "17"))
-                .text_size(9.5).font_semibold().text_color("#ffffff")
+                .text_size(10).font_semibold().text_color("#ffffff")
                 .child(c.initial))
               .when(Boolean(mark), (x) => x.child(mark));
           }),
           ...(beyond > 0 ? [h_flex()
             .id("rail-more")
-            .size(26)
+            .size(28)
             .flex_none()
             .rounded(6)
             .items_center()
@@ -2093,11 +2093,12 @@ export class Sidebar extends Workspace {
 
   // A header control: 26px, quiet until hovered, tinted while it holds a view.
   iconButton(t, id, icon, tip, action, size = 14, active = false) {
-    return div().id(id).size(26).flex_none().rounded(7).flex().items_center().justify_center()
+    return div().id(id).size(28).flex_none().rounded(7).flex().items_center().justify_center()
       .text_color(active ? t.accent : t.muted)
       .when(active, (s) => s.bg(wash(t.accent, "14")))
       .when(!active, (s) => s.hover((x) => x.bg(wash(t.foreground, "0e")).text_color(t.foreground)))
       .tooltip(tip)
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .on_click(action)
       .child(svg(icon).size(size));
   }
@@ -2106,8 +2107,8 @@ export class Sidebar extends Workspace {
   status(t, a, compact = false) {
     const color = t[a.status] ?? t.dim;
     if (a.status === "working") return svg("mods/workspace-chrome/spinner.svg").size(11.5).mx(1).flex_none().text_color(t.accent).spin(900).tooltip("Working");
-    if (a.status === "blocked" && compact) return div().size(15).flex_none().rounded(4).bg(wash(t.blocked, "24")).text_size(10).font_bold().text_color(t.blocked).flex().items_center().justify_center().tooltip("Needs you").child("!");
-    if (a.status === "blocked") return div().flex_none().px(6).h(18).rounded(5).bg(wash(t.blocked, "20")).text_size(9.5).font_semibold().text_color(t.blocked).flex().items_center().child("Needs you");
+    if (a.status === "blocked" && compact) return div().size(15).flex_none().rounded(4).bg(wash(t.blocked, "24")).text_size(10).font_bold().text_color(t.blocked).flex().items_center().justify_center().tooltip("Needs you").child("!").loop("opacity", { from: 0.62, to: 1, period: 1600 });
+    if (a.status === "blocked") return div().flex_none().px(6).h(18).rounded(5).bg(wash(t.blocked, "20")).text_size(10).font_semibold().text_color(t.blocked).flex().items_center().child("Needs you").loop("opacity", { from: 0.62, to: 1, period: 1600 });
     // Idle: a ring; done: a filled dot. Both calm enough to scan past.
     if (a.status === "idle") return div().size(6).mx(3).flex_none().rounded(3).border(1.5).border_color(t.idle ?? t.dim).tooltip("Idle");
     return div().size(6).mx(3).flex_none().rounded(3).bg(a.status === "done" ? color : "#00000000").tooltip(a.status === "done" ? "Done" : "Unknown");
@@ -2123,8 +2124,8 @@ export class Sidebar extends Workspace {
   plainStatus(t, a, compact = false) {
     const color = t[a.status] ?? t.dim;
     if (a.status === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).mx(1).flex_none().text_color(t.working).spin(900);
-    if (a.status === "blocked" && compact) return div().size(14).flex_none().rounded(4).bg(wash(t.blocked, "26")).text_size(10.5).font_bold().text_color(t.blocked).flex().items_center().justify_center().child("!");
-    if (a.status === "blocked") return div().flex_none().px(6).h(18).rounded(5).bg(wash(t.blocked, "26")).text_size(10.5).font_semibold().text_color(t.blocked).flex().items_center().child("Needs you");
+    if (a.status === "blocked" && compact) return div().size(14).flex_none().rounded(4).bg(wash(t.blocked, "26")).text_size(11).font_bold().text_color(t.blocked).flex().items_center().justify_center().child("!");
+    if (a.status === "blocked") return div().flex_none().px(6).h(18).rounded(5).bg(wash(t.blocked, "26")).text_size(11).font_semibold().text_color(t.blocked).flex().items_center().child("Needs you").loop("opacity", { from: 0.62, to: 1, period: 1600 });
     // Idle: a ring; done: a dot.
     if (a.status === "idle") return div().size(7).mx(3).flex_none().rounded(4).border(1.5).border_color(t.idle ?? t.dim);
     return div().size(7).mx(3).flex_none().rounded(4).bg(a.status === "done" ? color : "#00000000");
@@ -2145,7 +2146,7 @@ export class Sidebar extends Workspace {
       .flex_none()
       .gap(0)
       .items_center()
-      .text_size(12.5)
+      .text_size(13)
       .when(on, (el) => el.bg(t.raised))
       .when(this.kbPaint && this.sel === `sub-${k.address}`, (el) => el.bg(wash(t.accent, "26")))
       .hover((s) => s.bg(t.hover))
@@ -2290,7 +2291,7 @@ export class Sidebar extends Workspace {
       return h_flex()
         .id(`ag-${a.address}`)
         .px(8)
-        .h(30)
+        .h(28)
         .flex_none()
         .rounded(8)
         .items_center()
@@ -2298,6 +2299,7 @@ export class Sidebar extends Workspace {
         .when(a.focused, (el) => el.bg(t.selected))
         .when(this.kbPaint && this.sel === `ag-${a.address}`, (el) => el.bg(wash(t.accent, "26")))
         .cursor_pointer()
+        .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
         .hover((s) => s.bg(t.hover))
         .on_click(() => this.focusAgent(a))
         // The inline pin is gone from this list too; the menu still offers it.
@@ -2335,20 +2337,21 @@ export class Sidebar extends Workspace {
         .id(g.id)
         .px(8)
         .pt(8)
-        .h(30)
+        .h(28)
         .flex_none()
         .gap(6)
         .items_center()
         .text_size(11)
         .font_medium()
         .cursor_pointer()
+        .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
         .hover((s) => s.text_color(t.foreground))
         .on_click((_e, cx) => {
           open ? this.folded.add(g.id) : this.folded.delete(g.id);
           cx.notify();
         })
         .child(div().truncate().text_color(t[g.status] ?? t.dim).child(g.label))
-        .when(byPriority || !open, (el) => el.child(div().text_color(t.dim).child(String(g.members.length))))
+        .when(byPriority || !open, (el) => el.child(countPill(t, g.members.length)))
         .child(div().flex_1())
         .when(!open, (el) => el
           .when(!byPriority && top && top !== "idle", (el) => el.child(this.plainStatus(t, { status: top }, true)))
@@ -2398,7 +2401,7 @@ export class Sidebar extends Workspace {
             .flex_none()
             .gap(2)
             .items_center()
-            .child(div().flex_1().min_w(0).truncate().text_size(11.5).font_medium().text_color(this.kbPaint ? t.accent : t.dim).child("Agents"))
+            .child(div().flex_1().min_w(0).truncate().text_size(12).font_medium().text_color(this.kbPaint ? t.accent : t.dim).child("Agents"))
             .child(this.iconButton(t, "ag-sort", `mods/workspace-chrome/${sort.icon}.svg`, `Sort agents: ${sort.label}`,
               () => openOverlay({ mod: "agents-list", kind: "popup", width: 230, height: 172, props: { sortMenu: true } }), 13, sort.id !== "priority")),
         ),
@@ -2613,7 +2616,7 @@ export class Sidebar extends Workspace {
         .flex()
         .items_center()
         .rounded(5)
-        .text_size(10.5)
+        .text_size(11)
         .text_color(open ? t.muted : (t[top] ?? t.muted))
         .cursor_pointer()
         .hover((s) => s.bg(wash(t.foreground, "0e")).text_color(t.foreground))
@@ -2663,7 +2666,7 @@ export class Sidebar extends Workspace {
           .when(a.focused, (el) => el.bg(wash(t.accent, "18")))
           .when(!a.focused, (el) => el.hover((s) => s.bg(wash(t.foreground, "0c"))))
           .on_click(() => this.focusAgent(a))
-          .child(div().flex_1().min_w(0).whitespace_nowrap().text_size(10.5).text_right().text_color(a.focused ? t.foreground : wash(t.muted, "cc")).child(String(i + 1)))
+          .child(div().flex_1().min_w(0).whitespace_nowrap().text_size(11).text_right().text_color(a.focused ? t.foreground : wash(t.muted, "cc")).child(String(i + 1)))
           .child(h_flex().w(14).flex_none().items_center().justify_center().child(this.status(t, a, true)));
       }
       const when = this.since(a);
@@ -2679,7 +2682,7 @@ export class Sidebar extends Workspace {
         .mx(2)
         .pl(6 + nest * 29)
         .pr(6)
-        .h(30)
+        .h(28)
         .flex_none()
         .rounded(7)
         .items_center()
@@ -2699,12 +2702,12 @@ export class Sidebar extends Workspace {
             cx.notify();
           })).child(programTile(t, a.program, 20, 13).when(a.focused, (el) => el.border_color(wash(t.accent, "70")))))
         .child(h_flex().flex_1().min_w(0).gap(5).items_center()
-          .child(div().flex_1().min_w(0).max_w(full && more ? 150 : 200).truncate().text_size(12.5)
+          .child(div().flex_1().min_w(0).max_w(full && more ? 150 : 200).truncate().text_size(13)
             .when(a.focused, (el) => el.font_medium())
             .text_color(idle ? t.muted : t.foreground).child(name))
           .when(full && Boolean(more), el => el.child(div().flex_none().max_w(84).truncate().px(5).h(17).rounded(4)
-            .bg(wash(t.foreground, "08")).text_size(9.5).text_color(t.dim).flex().items_center().child(more))))
-        .when(Boolean(machine), el => el.child(div().max_w(60).truncate().text_size(9.5).text_color(wash(t.muted, "cc")).child(machine)))
+            .bg(wash(t.foreground, "08")).text_size(10).text_color(t.dim).flex().items_center().child(more))))
+        .when(Boolean(machine), el => el.child(div().max_w(60).truncate().text_size(10).text_color(wash(t.muted, "cc")).child(machine)))
         .when(subs.length > 0, el => el.child(fold(a, subs)))
         // A pin belongs to a space: an agent's pin is in its right-click menu,
         // not on the row. The slot keeps the age, so widths do not move.
@@ -2860,7 +2863,7 @@ export class Sidebar extends Workspace {
           .child(div().flex_none().text_size(11).font_medium().text_color(tone ?? t.dim).child(label))
           // Open, the count is a quiet number beside the label; folded it is the
           // only thing left saying how much is inside, so it earns a pill.
-          .when(open, (el) => el.child(div().flex_none().text_size(8.5).font_medium().text_color(t.dim).child(String(count))))
+          .when(open, (el) => el.child(div().flex_none().text_size(10).font_medium().text_color(t.dim).child(String(count))))
           .when(!open, (el) => el.child(countPill(t, count)))
           .child(div().h(1).flex_1().bg(wash(t.foreground, "07")))
           .child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none().text_color(t.dim));
@@ -2927,7 +2930,8 @@ export class Sidebar extends Workspace {
             .absolute().left(6).right(6).h(2).rounded(1).bg(t.accent)
             .when(from < index, (l) => l.bottom(0))
             .when(from > index, (l) => l.top(0))))
-          .on_mouse_down("left", () => {
+          .on_mouse_down("left", (_e, cx) => {
+            cx.stop_propagation();
             // A row on its way out is not a place to go or to drag: the folder
             // may be half gone, and the row already says so.
             if (removal) { this.pressed = null; this.over = null; return; }
@@ -3014,13 +3018,13 @@ export class Sidebar extends Workspace {
           // A worktree runs under its checkout on a hairline, so the two levels
           // read as one tree rather than as two indents.
           .when(tree, (el) => el.child(div().absolute().left(30).top(0).bottom(0).w(1).bg(wash(t.foreground, "12"))))
-          .when(tree, (el) => el.child(div().absolute().left(30).top(15).w(7).h(1).bg(wash(t.foreground, "12"))))
+          .when(tree, (el) => el.child(div().absolute().left(30).top(14).w(7).h(1).bg(wash(t.foreground, "12"))))
           .when(tree, (el) => el.child(svg("mods/workspace-chrome/branch.svg").size(12).flex_none().text_color(t.dim)))
           .when(linked, (el) => el.child(svg("mods/workspace-chrome/branch.svg").size(13).flex_none().text_color(t.muted)))
           .when(!tree && !linked, (el) => el.child(div().size(18).flex_none().rounded(5).bg(fill).relative()
             .flex().items_center().justify_center()
             .border(1).border_color(s.active ? wash(t.accent, "66") : wash(t.foreground, "17"))
-            .text_size(9).font_semibold().text_color("#ffffff").child([...label][0]?.toUpperCase() ?? "?")
+            .text_size(10).font_semibold().text_color("#ffffff").child([...label][0]?.toUpperCase() ?? "?")
             // Pinned is the one section not named after a state, so there the
             // tile carries it as a bead on the corner, like a portrait's status.
             .when(/pinned$/.test(sect) && Boolean(s.status) && s.status !== "idle", (el) => el.child(div()
@@ -3100,7 +3104,7 @@ export class Sidebar extends Workspace {
           .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); this.checkoutMenu(c.path, s.machine); })
           .on_click(() => { if (removal?.status === "removing") return; this.openCheckout({ path: c.path, on: s.machine ?? null, c }); })
           .child(div().absolute().left(30).top(0).bottom(0).w(1).bg(wash(t.foreground, "12")))
-          .child(div().absolute().left(30).top(15).w(7).h(1).bg(wash(t.foreground, "12")))
+          .child(div().absolute().left(30).top(14).w(7).h(1).bg(wash(t.foreground, "12")))
           .child(svg("mods/workspace-chrome/branch.svg").size(12).flex_none().text_color(t.muted))
           .child(div().flex_shrink(1).min_w(30).max_w(150).truncate().text_size(12).text_color(wash(t.foreground, "e6")).child(c.branch ?? base(c.path)))
           .when(!removal, (el) => el.child(div().flex_1()))
@@ -3141,7 +3145,7 @@ export class Sidebar extends Workspace {
           .mx(2)
           .pl(7)
           .pr(5)
-          .h(30)
+          .h(28)
           .flex_none()
           .gap(7)
           .items_center()
@@ -3155,11 +3159,11 @@ export class Sidebar extends Workspace {
           .child(div().size(18).flex_none().rounded(5).bg(color)
             .flex().items_center().justify_center()
             .border(1).border_color(wash(t.foreground, "17"))
-            .text_size(9).font_semibold().text_color("#ffffff")
+            .text_size(10).font_semibold().text_color("#ffffff")
             .child([...name][0]?.toUpperCase() ?? "?"))
           .child(div().flex_shrink(1).min_w(30).max_w(150).truncate().text_size(12)
             .text_color(wash(t.foreground, "e6")).child(name))
-          .when(Boolean(p.machine), (el) => el.child(div().max_w(60).truncate().text_size(9.5).text_color(t.dim).child(p.machine)))
+          .when(Boolean(p.machine), (el) => el.child(div().max_w(60).truncate().text_size(10).text_color(t.dim).child(p.machine)))
           .child(div().flex_1())
           .child(svg("mods/icons/pin.svg").size(12).flex_none().text_color(wash(t.accent, "8c")));
       };
@@ -3452,12 +3456,13 @@ export class Sidebar extends Workspace {
           .mx(4)
           .px(8)
           .pt(6)
-          .h(30)
+          .h(28)
           .flex_none()
           .gap(7)
           .items_center()
           .rounded(7)
           .cursor_pointer()
+          .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
           .hover((s) => s.bg(wash(t.foreground, "06")))
           .on_click((_e, cx) => {
             open ? this.folded.add(g.id) : this.folded.delete(g.id);
@@ -3465,7 +3470,7 @@ export class Sidebar extends Workspace {
           })
           .when(Boolean(tone), (el) => el.child(div().size(5).flex_none().rounded_full().bg(tone)))
           .child(h_flex().flex_1().min_w(0).gap(7).items_center()
-            .child(div().min_w(0).truncate().text_size(9.5).font_semibold().text_color(tone ?? t.muted).child(g.label.toUpperCase()))
+            .child(div().min_w(0).truncate().text_size(10).font_semibold().text_color(tone ?? t.muted).child(g.label.toUpperCase()))
             .when(byPriority || !open, (el) => el.child(countPill(t, count))))
           .when(!open && !byPriority && top && top !== "idle", (el) => el.child(this.status(t, { status: top }, true)))
           .child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none().text_color(t.muted));
@@ -3505,7 +3510,7 @@ export class Sidebar extends Workspace {
             .items_center()
             .border_b(1)
             .border_color(wash(t.border, "55"))
-            .child(div().flex_none().text_size(11.5).text_color(this.kbPaint ? t.accent : t.dim).child(bySpaces ? "Spaces" : "Agents"))
+            .child(div().flex_none().text_size(12).text_color(this.kbPaint ? t.accent : t.dim).child(bySpaces ? "Spaces" : "Agents"))
             .when(roomy, (el) => el.child(countPill(t, bySpaces ? (this.spaceCount ?? frameCache("spaces", spaces).length) : list.length)))
             .child(div().flex_1())
             .child(h_flex().flex_none().gap(2).items_center()
@@ -3518,8 +3523,8 @@ export class Sidebar extends Workspace {
           .child(div().size(36).rounded(10).bg(wash(t.foreground, "06")).border(1).border_color(wash(t.foreground, "0c"))
             .flex().items_center().justify_center()
             .child(svg("mods/icons/layers.svg").size(16).text_color(t.muted)))
-          .child(div().text_size(12.5).font_medium().text_color(t.muted).child("No agents yet"))
-          .child(div().text_size(10.5).text_color(wash(t.muted, "cc")).text_center().child("Agents appear here once they report their status."))),
+          .child(div().text_size(13).font_medium().text_color(t.muted).child("No agents yet"))
+          .child(div().text_size(11).text_color(wash(t.muted, "cc")).text_center().child("Agents appear here once they report their status."))),
       )
       // The list, scrolled and barred by this mod (see `scroller`). The empty
       // state is a row like any other, so it scrolls with the rest.
@@ -3528,16 +3533,26 @@ export class Sidebar extends Workspace {
           .child(div().size(36).rounded(10).bg(wash(t.foreground, "06")).border(1).border_color(wash(t.foreground, "0c"))
             .flex().items_center().justify_center()
             .child(svg("mods/icons/folder-plus.svg").size(16).text_color(t.muted)))
-          .child(div().text_size(12.5).font_medium().text_color(t.muted).child("No spaces yet"))
-          .child(div().text_size(10.5).text_color(wash(t.muted, "cc")).text_center()
+          .child(div().text_size(13).font_medium().text_color(t.muted).child("No spaces yet"))
+          .child(div().text_size(11).text_color(wash(t.muted, "cc")).text_center()
             .child("A space is a place to work: a repo, a folder. Make one here, or find anything with Alt+F."))
           .child(h_flex().id("empty-new-space").mt(6).h(28).px(10).gap(6).rounded(7).items_center()
             .bg(wash(t.accent, "16")).text_color(t.accent).cursor_pointer()
             .hover((x) => x.bg(wash(t.accent, "26")).text_color(t.foreground))
             .on_click(() => this.newSpace())
             .child(svg("mods/icons/plus.svg").size(12))
-            .child(div().text_size(11.5).font_medium().child("New space")))]
-        : rows, "spaces", { padTop: 3, padBottom: 3 }));
+            .child(div().text_size(12).font_medium().child("New space")))]
+        : [...rows,
+          // Where the list ends is worth saying: an empty tail of the sidebar
+          // otherwise reads as a list that stopped drawing. The action is a
+          // quiet row, not another place in the tree, so keys walk past it.
+          h_flex().id("spaces-new").mx(2).mt(2).h(28).px(10).gap(7).flex_none().items_center().rounded(5)
+            .text_color(t.dim).cursor_pointer()
+            .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+            .hover((x) => x.bg(wash(t.foreground, "0b")).text_color(t.muted))
+            .on_click(() => this.newSpace())
+            .child(svg("mods/icons/plus.svg").size(12).flex_none())
+            .child(div().text_size(11).child("New space"))], "spaces", { padTop: 3, padBottom: 3 }));
     } finally { endPaint(); }
   }
 }

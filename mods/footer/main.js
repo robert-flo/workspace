@@ -149,7 +149,7 @@ export default class Status extends View {
 
   button(id, icon, action, tip) {
     const t = theme();
-    return div().id(id).size(26).flex_none().rounded(7).flex().items_center().justify_center()
+    return div().id(id).size(28).flex_none().rounded(8).flex().items_center().justify_center()
       .text_color(t.muted).hover((s) => s.bg(wash(t.foreground, "0e")).text_color(t.foreground))
       .tooltip(tip)
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
@@ -169,15 +169,15 @@ export default class Status extends View {
       .when(narrow, (el) => el.justify_center())
       .bg(t.chrome).border_t(1).border_color(wash(t.border, "55")).text_size(11).text_color(t.muted)
       .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "sidebar-menu", kind: "popup", width: 250 }); })
-      .when(!narrow, (el) => el.child(h_flex().flex_1().min_w(0).gap(7).items_center().rounded(7).py(2).px(3)
+      .when(!narrow, (el) => el.child(h_flex().flex_1().min_w(0).gap(7).items_center().rounded(8).py(2).px(3)
         .cursor_pointer().hover((x) => x.bg(wash(t.foreground, "0b")).text_color(t.foreground))
         .tooltip("Machines")
         .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
         .on_click(() => run("app.settings", { section: "machines" }))
-        .child(div().size(20).flex_none().rounded(6).bg(wash(t.foreground, "07")).border(1).border_color(wash(t.foreground, "0c"))
+        .child(div().size(20).flex_none().rounded(8).bg(wash(t.foreground, "07")).border(1).border_color(wash(t.foreground, "0c"))
           .flex().items_center().justify_center()
           .child(svg(`mods/icons/${space?.machine ? "server" : "monitor"}.svg`).size(11.5).flex_none().text_color(t.muted)))
-        .when(!compact, (el) => el.child(div().min_w(0).truncate().text_size(11.5).child(space?.machine ?? "This computer")))))
+        .when(!compact, (el) => el.child(div().min_w(0).truncate().text_size(12).child(space?.machine ?? "This computer")))))
       // Search and collapse the sidebar moved to the agents header; settings stays,
       // so the rail keeps one control of its own.
       .child(h_flex().flex_none().gap(2).items_center()

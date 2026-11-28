@@ -61,6 +61,8 @@ function setSidebarMode(mode) {
 // owns it because it stays mounted while the sidebar is hidden, so the key can
 // always get back.
 const SIDEBAR_MODES = ["wide", "compact", "hidden"];
+const MODE_LABEL = { wide: "Full", compact: "Compact rail", hidden: "Hidden" };
+const MODE_ICON = { wide: "wide", compact: "rail", hidden: "off" };
 function cycleSidebar() {
   const next = SIDEBAR_MODES[(SIDEBAR_MODES.indexOf(sidebarMode()) + 1) % SIDEBAR_MODES.length];
   setSidebarMode(next);
@@ -146,7 +148,7 @@ function keycap(t, label) {
     .bg(t.raised)
     .border(1)
     .border_color(t.border)
-    .text_size(9.5)
+    .text_size(10)
     .text_color(t.dim)
     .child(label);
 }
@@ -211,13 +213,13 @@ export default class CommandBar extends View {
     const t = theme();
     return div()
       .id(id)
-      .h(26)
+      .h(28)
       .px(7)
       .flex_none()
       .flex()
       .items_center()
       .gap(6)
-      .rounded(7)
+      .rounded(8)
       .text_color(t.muted)
       .hover((s) => s.bg(t.hover).text_color(t.foreground))
       .when(tip, (el) => el.tooltip(tip))
@@ -227,27 +229,6 @@ export default class CommandBar extends View {
         action();
       })
       .child(label);
-  }
-
-  modeSegment(t, mode, icon, label, active) {
-    return div()
-      .id(`sb-${mode}`)
-      .size(22)
-      .flex_none()
-      .flex()
-      .items_center()
-      .justify_center()
-      .rounded(5)
-      .bg(active ? t.selected : t.surface)
-      .text_color(active ? t.foreground : t.dim)
-      .hover((s) => s.bg(active ? t.selected : t.hover).text_color(t.foreground))
-      .tooltip(active ? `${label} · current` : `Sidebar: ${label}`)
-      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-      .on_click((_e, cx) => {
-        cx.stop_propagation();
-        setSidebarMode(mode);
-      })
-      .child(svg(`mods/command-bar/${icon}.svg`).size(13));
   }
 
   render() {
@@ -287,14 +268,14 @@ export default class CommandBar extends View {
             div()
               .size(20)
               .flex_none()
-              .rounded(6)
+              .rounded(8)
               .bg(fill)
               .flex()
               .items_center()
               .justify_center()
               .border(1)
               .border_color(wash(t.foreground, "14"))
-              .text_size(10.5)
+              .text_size(11)
               .font_bold()
               .text_color("#ffffff")
               .child(initial)
@@ -306,7 +287,7 @@ export default class CommandBar extends View {
       .child(
         h_flex()
           .id("cb-search")
-          .h(27)
+          .h(28)
           .w(340)
           .flex_none()
           .px(9)
@@ -353,9 +334,9 @@ export default class CommandBar extends View {
                     .flex()
                     .items_center()
                     .gap(6)
-                    .rounded(6)
+                    .rounded(8)
                     .bg(wash(t.blocked, "26"))
-                    .text_size(10.5)
+                    .text_size(11)
                     .font_semibold()
                     .text_color(t.blocked)
                     .child(`!  ${blocked} need${blocked === 1 ? "s" : ""} you`)
@@ -392,24 +373,13 @@ export default class CommandBar extends View {
                 ))
           )
           .child(div().h(16).w(1).flex_none().bg(t.border))
-          // Sidebar: wide, compact rail, or gone. A view control, so it sits
-          // with the other chrome actions instead of opening the bar.
-          .child(
-            h_flex()
-              .id("cb-sidebar-modes")
-              .h(27)
-              .p(2)
-              .gap(1)
-              .flex_none()
-              .items_center()
-              .rounded(8)
-              .bg(t.surface)
-              .border(1)
-              .border_color(t.border)
-              .child(this.modeSegment(t, "wide", "sidebar-wide", "Full sidebar", mode === "wide"))
-              .child(this.modeSegment(t, "compact", "sidebar-rail", "Compact rail", mode === "compact"))
-              .child(this.modeSegment(t, "hidden", "sidebar-off", "Hidden", mode === "hidden"))
-          )
+          // One control that cycles the same three states as Ctrl+Shift+B.
+          // Three near-identical sidebar glyphs read as three switches nobody
+          // dares press; one glyph that is the current state says what it does.
+          .child(this.button("cb-sidebar",
+            svg(`mods/command-bar/sidebar-${MODE_ICON[mode]}.svg`).size(14),
+            cycleSidebar,
+            `Sidebar: ${MODE_LABEL[mode]} · click for ${MODE_LABEL[SIDEBAR_MODES[(SIDEBAR_MODES.indexOf(mode) + 1) % 3]]}`))
           .child(
             h_flex()
               .id("cb-actions")
