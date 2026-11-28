@@ -19,8 +19,10 @@ Left to right:
 **The sidebar**, 223 px wide, `chrome` background, no divider of its own (the
 window edge is its edge), not resizable by its edge — it collapses instead.
 
-- **`AGENTS`** (top, 2.15 weight, min 90 px): a 42 px header (8 px above the
-  label, 6 below, a hairline under it) with a `9.5 px` semibold muted `AGENTS`
+- **`AGENTS`** (top, 2.15 weight, min 90 px): a 40 px header — 6 px above the
+  label, 5 below, a hairline under it flush with the command bar's (the panel's
+  top 1 px border is off so both sit on one line) — with a `9.5 px` semibold
+  muted `AGENTS`
   label, a count pill, and one 26 px button — sort. Search and new space live
   in the command bar; the sidebar carries no collapse control of its own.
   Under it, status groups: each header

@@ -2372,8 +2372,11 @@ export class Sidebar extends Workspace {
       .min_h(0)
       .bg(t.chrome)
       // The ring is drawn in the panel's own colour while the terminal has the
-      // keyboard, so taking focus never moves a row by a pixel.
+      // keyboard, so taking focus never moves a row by a pixel. No top edge:
+      // the header then starts at y 0, its 40th pixel on the command bar's
+      // hairline, and both rows centre on the same line.
       .border(1)
+      .border_t(0)
       .border_color(this.kbPaint ? wash(t.accent, "7a") : t.chrome)
       .when(this.kbPaint, (el) => el.bg(wash(t.accent, "08")))
       .text_size(13)
@@ -2389,9 +2392,9 @@ export class Sidebar extends Workspace {
           h_flex()
             .pl(12)
             .pr(6)
-            .h(38)
-            .pt(8)
-            .pb(2)
+            .h(40)
+            .pt(6)
+            .pb(5)
             .flex_none()
             .gap(2)
             .items_center()
@@ -3476,7 +3479,10 @@ export class Sidebar extends Workspace {
       .min_h(0)
       .bg(t.chrome)
       .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "sidebar-menu", kind: "popup", width: 250 }); })
+      // No top edge, like the agents view: the header starts at y 0 and its
+      // hairline lands on the command bar's.
       .border(1)
+      .border_t(0)
       .border_color(this.kbPaint ? wash(t.accent, "7a") : t.chrome)
       .when(this.kbPaint, (el) => el.bg(wash(t.accent, "08")))
       .text_size(13)
@@ -3491,9 +3497,9 @@ export class Sidebar extends Workspace {
         el.child(
           h_flex()
             .px(11)
-            .h(42)
-            .pt(8)
-            .pb(6)
+            .h(40)
+            .pt(6)
+            .pb(5)
             .flex_none()
             .gap(7)
             .items_center()
