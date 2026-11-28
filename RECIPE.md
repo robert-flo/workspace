@@ -49,9 +49,7 @@ window edge is its edge), not resizable by its edge — it collapses instead.
 drags the window. Left: the current space's own avatar tile (its initial in the
 colour the sidebar gives that place), the space's name, then a search pill
 containing a magnifier, "Search spaces, agents, worktrees" and an `alt F`
-keycap; clicking it opens the same search sheet. Right: live agent activity —
-a `blocked` chip when something needs you, a spinner with the working count, a
-`done` dot with its count, or a quiet "All clear" — then a hairline, one 28 px
+keycap; clicking it opens the same search sheet. Right: one 28 px
 button showing the current sidebar state whose tooltip names the next one
 (full → compact rail → hidden, the same cycle as `Ctrl+Shift+B`) — then Files
 and Changes — 28 px icon buttons with tooltips — which open the panel and
@@ -216,12 +214,14 @@ focus where it was — and a press inside brings it back. Opening a row does not
 pull focus back to the pane that was current: the action's own focus stands.
 
 Each section ribbon is an 11 px medium label in the default UI font, title
-case ("Pinned", "Needs you"), its count, a hairline, and the fold chevron; a
-folded space says how many rows it hides and how urgent the most urgent of them
-is. The panel's own heading is "Spaces" (or "Agents") at 11.5 px, the way
+case ("Pinned", "Needs you"), its count and a hairline. The Pinned ribbon ends
+with the activity readout from the old command bar: a `blocked` chip, a spinner
+with the working count, a `done` dot with its count, or "All clear". It does not
+fold. Other ribbons end with a chevron that appears on hover; a folded space says
+how many rows it hides and how urgent the most urgent of them is. The panel's own heading is "Spaces" (or "Agents") at 11.5 px, the way
 Herdr's default lists read. Right-click opens the space menu (rename,
 new/open/remove worktree, close, new space), and an unopened checkout has its own
-menu (open it, remove it). Drag reorders inside a section; the chevron folds.
+menu (open it, remove it). Drag reorders inside a section; the chevron on the hovered row folds it.
 With more than one machine the list is grouped by it — this computer first, then
 servers by name, each with a connection dot, its own `+`, the `hc machine login …`
 command with Copy when one needs a login, and Connect when a machine was rebuilt.

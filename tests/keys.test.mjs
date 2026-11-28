@@ -111,7 +111,9 @@ check("the footer still hands a rebound Ctrl+J/K to the sidebar",
 check("the keys sheet drops a global binding a layout section replaces",
   /b\.section === "global" && layoutKeys\.has\(b\.keys\)/.test(sheet));
 check("a sub-agent fold is painted with the theme it closes over",
-  /plainFold\(t, a, subs\)/.test(side) && /this\.plainFold\(t, a, subs\)/.test(side));
+  /plainFold\(t, a, subs, show = true\)/.test(side) && /this\.plainFold\(t, a, subs, foldShown\)/.test(side));
+check("folding a space stops the release, so it never opens the space",
+  /\.on_mouse_up\("left", \(_e, cx\) => cx\.stop_propagation\(\)\)[\s\S]{0,120}chevron-\$\{open \? "down"/.test(side));
 check("an agent row never focuses a missing pane",
   !/pane\.focus", \{ pane: a\.pane \}/.test(side) && /this\.focusAgent\(a\)/.test(side));
 check("the sidebar says where the keyboard is",

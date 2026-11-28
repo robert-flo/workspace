@@ -294,6 +294,25 @@ const countPill = (t, n, tone = null) => div().flex_none().min_w(18).h(16).px(5)
   .border(1).border_color(tone ? wash(tone, "24") : wash(t.foreground, "0c"))
   .text_size(10).font_medium().text_color(tone ?? t.muted).flex().items_center().justify_center().child(String(n));
 
+// The command bar's activity readout, moved to the Pinned header: that row
+// already gathers every place, so it is the one place worth showing what the
+// agents in them need. The same theme colours keep both views in agreement.
+const activityReadout = (t) => {
+  const all = agents();
+  const blocked = all.filter((a) => a.status === "blocked").length;
+  const working = all.filter((a) => a.status === "working").length;
+  const done = all.filter((a) => a.status === "done").length;
+  if (blocked) return div().h(20).px(7).flex_none().flex().items_center().gap(6).rounded(6)
+    .bg(wash(t.blocked, "26")).text_size(10).font_semibold().text_color(t.blocked)
+    .child(`!  ${blocked} need${blocked === 1 ? "s" : ""} you`);
+  if (working) return h_flex().flex_none().gap(5).items_center().text_size(10).text_color(t.working)
+    .child(svg("mods/workspace-chrome/spinner.svg").size(11).spin(900)).child(String(working));
+  if (done) return h_flex().flex_none().gap(5).items_center().text_size(10).text_color(t.done)
+    .child(div().size(6).rounded_full().bg(t.done)).child(String(done));
+  return h_flex().flex_none().gap(5).items_center().text_size(10).text_color(t.dim)
+    .child(svg("mods/workspace-chrome/circle-check.svg").size(11)).child("All clear");
+};
+
 export class Sidebar extends Workspace {
   init(_props, cx) {
     // A menu takes the keyboard from the moment it opens. Its handle has to be
@@ -2161,7 +2180,7 @@ export class Sidebar extends Workspace {
   }
 
   // The fold chevron; folded, the count too, colored by the most urgent one.
-  plainFold(t, a, subs) {
+  plainFold(t, a, subs, show = true) {
     const sts = subs.map((s) => kidStatus(s.t, this.listed));
     const top = sts.reduce((m, s) => ((RANK[s] ?? 0) > (RANK[m] ?? 0) ? s : m), null);
     const open = !this.folded.has(a.address);
@@ -2182,7 +2201,7 @@ export class Sidebar extends Workspace {
         open ? this.folded.add(a.address) : this.folded.delete(a.address);
         cx.notify();
       })
-      .child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(11).flex_none())
+      .when(show, (el) => el.child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(11).flex_none()))
       .when(!open, (el) => el.child(String(subs.length)));
   }
 
@@ -2289,8 +2308,10 @@ export class Sidebar extends Workspace {
       // Without a space header above (priority, pinned) the row names its space.
       const full = byPriority || isPinned;
       const name = full ? a.space_name || label(a) : more ?? (/^\d+$/.test(label(a)) ? a.program?.name || label(a) : label(a));
+      const rowKey = `ag-${a.address}`;
+      const foldShown = (this.kbPaint && this.sel === rowKey) || this.hoverRow === rowKey;
       return h_flex()
-        .id(`ag-${a.address}`)
+        .id(rowKey)
         .px(8)
         .h(28)
         .flex_none()
@@ -2301,6 +2322,10 @@ export class Sidebar extends Workspace {
         .when(this.kbPaint && this.sel === `ag-${a.address}`, (el) => el.bg(wash(t.accent, "26")))
         .cursor_pointer()
         .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+        .on_hover((over, cx) => {
+          const next = over ? rowKey : null;
+          if (this.hoverRow !== next) { this.hoverRow = next; cx.notify(); }
+        })
         .hover((s) => s.bg(t.hover))
         .on_click(() => this.focusAgent(a))
         // The inline pin is gone from this list too; the menu still offers it.
@@ -2315,7 +2340,7 @@ export class Sidebar extends Workspace {
           .child(div().min_w(0).max_w(full && more ? 120 : 200).truncate().text_color(idle ? t.muted : t.foreground).child(name))
           .when(full && Boolean(more), (el) => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${more}`))))
         .when(Boolean(machine), (el) => el.child(div().text_size(10).text_color(t.dim).child(machine)))
-        .when(subs.length > 0, (el) => el.child(this.plainFold(t, a, subs)))
+        .when(subs.length > 0 && foldShown, (el) => el.child(this.plainFold(t, a, subs, foldShown)))
         .when(Boolean(when), (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(duration(now - when))))
         .child(this.plainStatus(t, a, byPriority && !isPinned));
     };
@@ -2333,6 +2358,7 @@ export class Sidebar extends Workspace {
     // A group's header; it folds the group. Folded, it says how many and the most urgent state.
     const header = (g) => {
       const open = !this.folded.has(g.id);
+      const pinnedHead = g.id === "pinned";
       const top = g.members.reduce((m, a) => ((RANK[a.status] ?? 0) > (RANK[m] ?? 0) ? a.status : m), null);
       return h_flex()
         .id(g.id)
@@ -2347,16 +2373,17 @@ export class Sidebar extends Workspace {
         .cursor_pointer()
         .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
         .hover((s) => s.text_color(t.foreground))
-        .on_click((_e, cx) => {
+        .when(!pinnedHead, (el) => el.on_click((_e, cx) => {
           open ? this.folded.add(g.id) : this.folded.delete(g.id);
           cx.notify();
-        })
+        }))
         .child(div().truncate().text_color(t[g.status] ?? t.dim).child(g.label))
         .when(byPriority || !open, (el) => el.child(countPill(t, g.members.length)))
         .child(div().flex_1())
+        .when(pinnedHead, (el) => el.child(activityReadout(t)))
         .when(!open, (el) => el
           .when(!byPriority && top && top !== "idle", (el) => el.child(this.plainStatus(t, { status: top }, true)))
-          .child(svg("mods/workspace-chrome/chevron-right.svg").size(11).flex_none().text_color(t.dim)));
+          .when(!pinnedHead, (el) => el.child(svg("mods/workspace-chrome/chevron-right.svg").size(11).flex_none().text_color(t.dim))));
     };
     const rows = [];
     const emit = (pairs) => {
@@ -2842,6 +2869,7 @@ export class Sidebar extends Workspace {
       const sectionHeader = (id, label, status, count) => {
         sections.add(id);
         const open = !this.folded.has(id);
+        const pinnedSection = label === "Pinned";
         const tone = status === "working" ? t.accent : (status ? (t[status] ?? t.dim) : null);
         return h_flex()
           .id(id)
@@ -2856,10 +2884,10 @@ export class Sidebar extends Workspace {
           .rounded(6)
           .cursor_pointer()
           .hover((s) => s.bg(wash(t.foreground, "05")))
-          .on_click((_e, cx) => {
+          .when(!pinnedSection, (el) => el.on_click((_e, cx) => {
             open ? this.folded.add(id) : this.folded.delete(id);
             cx.notify();
-          })
+          }))
           .when(Boolean(tone), (el) => el.child(div().size(5).flex_none().rounded_full().bg(tone)))
           .child(div().flex_none().text_size(11).font_medium().text_color(tone ?? t.dim).child(label))
           // Open, the count is a quiet number beside the label; folded it is the
@@ -2867,7 +2895,8 @@ export class Sidebar extends Workspace {
           .when(open, (el) => el.child(div().flex_none().text_size(10).font_medium().text_color(t.dim).child(String(count))))
           .when(!open, (el) => el.child(countPill(t, count)))
           .child(div().h(1).flex_1().bg(wash(t.foreground, "07")))
-          .child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none().text_color(t.dim));
+          .when(pinnedSection, (el) => el.child(activityReadout(t)))
+          .when(!pinnedSection, (el) => el.child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none().text_color(t.dim)));
       };
 
       // One space, drawn the way the default list draws it: avatar (a branch for
@@ -3049,7 +3078,7 @@ export class Sidebar extends Workspace {
           .when(Boolean(removal), (el) => el.child(div().flex_1()).child(removalTag(t, removal)))
           .when(hidden > 0, (el) => el.child(countPill(t, hidden, topTone)))
           .child(div().size(18).flex_none().flex().items_center().justify_center()
-            .when(kids.length > 0 || worktreesOf(s).length > 0 || checkoutsOf(s).length > 0, (el) => el.child(div()
+            .when((kids.length > 0 || worktreesOf(s).length > 0 || checkoutsOf(s).length > 0) && hovered, (el) => el.child(div()
             .id(`sfold-${s.id}`)
             .size(18)
             .flex_none()
@@ -3063,6 +3092,9 @@ export class Sidebar extends Workspace {
               open ? this.folded.add(id) : this.folded.delete(id);
               cx.notify();
             })
+            // The row opens when its own press ends here; stop the matching
+            // release too, so folding never doubles as opening the space.
+            .on_mouse_up("left", (_e, cx) => cx.stop_propagation())
             .child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none().text_color(t.dim)))))
           // A pin shows on a pinned space, and on the row the keyboard is on.
           // Showing it for whichever row the pointer crossed rebuilt the whole
@@ -3462,6 +3494,7 @@ export class Sidebar extends Workspace {
         const tone = g.status ? (g.status === "working" ? t.accent : (t[g.status] ?? t.dim))
           : (g.id === "pinned" ? t.accent : null);
         const count = g.members.length;
+        const pinnedHead = g.id === "pinned";
         return h_flex()
           .id(g.id)
           .mx(4)
@@ -3475,16 +3508,17 @@ export class Sidebar extends Workspace {
           .cursor_pointer()
           .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
           .hover((s) => s.bg(wash(t.foreground, "06")))
-          .on_click((_e, cx) => {
+          .when(!pinnedHead, (el) => el.on_click((_e, cx) => {
             open ? this.folded.add(g.id) : this.folded.delete(g.id);
             cx.notify();
-          })
+          }))
           .when(Boolean(tone), (el) => el.child(div().size(5).flex_none().rounded_full().bg(tone)))
           .child(h_flex().flex_1().min_w(0).gap(7).items_center()
             .child(div().min_w(0).truncate().text_size(10).font_semibold().text_color(tone ?? t.muted).child(g.label.toUpperCase()))
             .when(byPriority || !open, (el) => el.child(countPill(t, count))))
           .when(!open && !byPriority && top && top !== "idle", (el) => el.child(this.status(t, { status: top }, true)))
-          .child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none().text_color(t.muted));
+          .when(pinnedHead, (el) => el.child(activityReadout(t)))
+          .when(!pinnedHead, (el) => el.child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none().text_color(t.muted)));
       };
       rows = groups.flatMap((g) => [header(g), ...(this.folded.has(g.id) ? [] : g.members.flatMap(withKids))]);
     }
@@ -3553,10 +3587,14 @@ export class Sidebar extends Workspace {
           .child(h_flex().id("empty-new-space").mt(6).h(28).px(10).gap(6).rounded(7).items_center()
             .bg(wash(t.accent, "16")).text_color(t.accent).cursor_pointer()
             .hover((x) => x.bg(wash(t.accent, "26")).text_color(t.foreground))
+            .on_hover((over, cx) => {
+              const next = over ? "empty-new-space" : null;
+              if (this.hoverRow !== next) { this.hoverRow = next; cx.notify(); }
+            })
             .on_click(() => this.newSpace())
             .child(svg("mods/icons/plus.svg").size(12))
             .child(div().text_size(12).font_medium().child("New space"))
-            .when(Boolean(newKey), (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(newKey))))]
+            .when(Boolean(newKey) && this.hoverRow === "empty-new-space", (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(newKey))))]
         : [...rows,
           // Where the list ends is worth saying: an empty tail of the sidebar
           // otherwise reads as a list that stopped drawing. The action is a
@@ -3565,11 +3603,15 @@ export class Sidebar extends Workspace {
             .text_color(t.dim).cursor_pointer()
             .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
             .hover((x) => x.bg(wash(t.foreground, "0b")).text_color(t.muted))
+            .on_hover((over, cx) => {
+              const next = over ? "spaces-new" : null;
+              if (this.hoverRow !== next) { this.hoverRow = next; cx.notify(); }
+            })
             .on_click(() => this.newSpace())
             .child(svg("mods/icons/plus.svg").size(12).flex_none())
             .child(div().text_size(11).child("New space"))
             .child(div().flex_1())
-            .when(Boolean(newKey), (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(newKey)))], "spaces", { padTop: 3, padBottom: 3 }));
+            .when(Boolean(newKey) && this.hoverRow === "spaces-new", (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(newKey)))], "spaces", { padTop: 3, padBottom: 3 }));
     } finally { endPaint(); }
   }
 }

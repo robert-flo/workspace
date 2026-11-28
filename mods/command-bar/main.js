@@ -1,11 +1,12 @@
 // A quiet command strip above the workspace: where you are, one way to find
-// anything, and what your agents need. It is a bar, not a tab strip — the
-// workspace stays keyboard-driven and its search sheet stays the way in.
+// anything, and the view controls. Agent state lives on the sidebar's Pinned
+// header. It is a bar, not a tab strip — the workspace stays keyboard-driven
+// and its search sheet stays the way in.
 // Every colour is read from theme(), so this follows the Omarchy theme.
 
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { agents, spaces, panes, focused, theme, run, shared, setShared, layout, window, nextCommand } from "herdr";
+import { spaces, panes, focused, theme, run, shared, setShared, layout, window, nextCommand } from "herdr";
 
 // The palette and the sidebar both resolve a place's stored colour through
 // this table (workspace-engine.js's MARK), not through theme().ansiN — keep
@@ -270,10 +271,6 @@ export default class CommandBar extends View {
     const rawFill = here?.name === "~" ? null : (shared("space.colors") ?? {})[here?.id] ?? FALLBACK;
     const fill = !rawFill ? t.dim : rawFill.startsWith("#") ? rawFill : MARK[rawFill] ?? t[rawFill] ?? t.accent;
     const initial = [...(here?.name ?? "")][0]?.toUpperCase() ?? "?";
-    const all = agents();
-    const blocked = all.filter((a) => a.status === "blocked").length;
-    const working = all.filter((a) => a.status === "working").length;
-    const done = all.filter((a) => a.status === "done").length;
     const panel = find(layout(), "panel"), body = find(layout(), "panel-body");
     const enabled = shared("workspace.panels") ?? ["files", "changes"];
     this.syncPanel(here, panel, body, enabled);
@@ -367,60 +364,6 @@ export default class CommandBar extends View {
           .gap(6)
           .items_center()
           .flex_none()
-          // What needs you, in the theme's own status colours.
-          .child(
-            h_flex()
-              .id("cb-activity")
-              .gap(9)
-              .items_center()
-              .flex_none()
-              .when(blocked > 0, (el) =>
-                el.child(
-                  div()
-                    .h(22)
-                    .px(8)
-                    .flex()
-                    .items_center()
-                    .gap(6)
-                    .rounded(8)
-                    .bg(wash(t.blocked, "26"))
-                    .text_size(11)
-                    .font_semibold()
-                    .text_color(t.blocked)
-                    .child(`!  ${blocked} need${blocked === 1 ? "s" : ""} you`)
-                ))
-              .when(working > 0, (el) =>
-                el.child(
-                  h_flex()
-                    .gap(5)
-                    .items_center()
-                    .text_size(11)
-                    .text_color(t.working)
-                    .child(svg("mods/workspace-chrome/spinner.svg").size(11).spin(900))
-                    .child(String(working))
-                ))
-              .when(done > 0, (el) =>
-                el.child(
-                  h_flex()
-                    .gap(5)
-                    .items_center()
-                    .text_size(11)
-                    .text_color(t.done)
-                    .child(div().size(6).rounded_full().bg(t.done))
-                    .child(String(done))
-                ))
-              .when(blocked === 0 && working === 0 && done === 0, (el) =>
-                el.child(
-                  h_flex()
-                    .gap(5)
-                    .items_center()
-                    .text_size(11)
-                    .text_color(t.dim)
-                    .child(svg("mods/workspace-chrome/circle-check.svg").size(12))
-                    .child("All clear")
-                ))
-          )
-          .child(div().h(16).w(1).flex_none().bg(t.border))
           // One control that cycles the same three states as Ctrl+Shift+B.
           // Three near-identical sidebar glyphs read as three switches nobody
           // dares press; one glyph that is the current state says what it does.
