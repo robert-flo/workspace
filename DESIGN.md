@@ -54,10 +54,10 @@ window, but its rows and buttons stop the press so a click stays a click.
 
 ## Elevation & Depth
 
-A one-pixel hairline and a soft shadow are the whole depth language. The pane
-framings veil panes that are not focused, so attention reads at a glance when a
-tab is split. Hairlines are opaque, so they are the same colour over chrome and
-canvas.
+A half-pixel, low-alpha hairline and a soft shadow are the whole depth language.
+The pane framings veil panes that are not focused, so attention reads at a glance
+when a tab is split. Hairlines are washed from the foreground so they stay quiet
+on every surface.
 
 ## Shapes
 

@@ -160,7 +160,7 @@ export default class Status extends View {
     const t = theme();
     const space = activeSpace();
     return h_flex().size_full().px(9).gap(4).items_center()
-      .bg(t.chrome).border_t(1).border_color(wash(t.border, "55")).text_size(11).text_color(t.muted)
+      .bg(t.chrome).border_t(0.5).border_color(wash(t.foreground, "16")).text_size(11).text_color(t.muted)
       .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "sidebar-menu", kind: "popup", width: 250 }); })
       .child(h_flex().flex_1().min_w(0).gap(7).items_center().rounded(8).py(2).px(3)
         .cursor_pointer().hover((x) => x.bg(wash(t.foreground, "0b")).text_color(t.foreground))

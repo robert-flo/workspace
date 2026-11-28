@@ -81,9 +81,10 @@ Agent activity lives on the Pinned header, not in the bar.
 
 The whole window has no title bar; on macOS the traffic lights sit at (12, 16).
 The sidebar's chrome drags the window, while its rows and buttons stop the
-press so a click stays a click. Every hairline — the sidebar's lower edge, the
-command bar's lower edge, the two vertical dividers — is the same opaque
-`#25302c`, not an alpha border that changes colour over each surface.
+press so a click stays a click. The hairlines — the sidebar header's lower edge,
+the command bar's lower edge, the footer's upper edge and the two vertical
+dividers — are half a pixel wide and washed from the foreground at a low alpha,
+so they say where the regions meet without drawing attention to themselves.
 
 **Visual system.** The bar is 40 px, rows and controls sit on a 4 px grid at
 28 px, and text uses only 10 / 11 / 12 / 13 px. Icons are drawn on a 24 px grid

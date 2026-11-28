@@ -279,8 +279,8 @@ export default class CommandBar extends View {
       .gap(12)
       .items_center()
       .bg(t.chrome)
-      .border_b(1)
-      .border_color(t.border)
+      .border_b(0.5)
+      .border_color(wash(t.foreground, "1a"))
       .text_size(12)
 
       // Where you are.
