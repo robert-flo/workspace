@@ -92,7 +92,8 @@ at 1.75 stroke (16 px grid icons at 1.2), so no control mixes glyph weights.
 Corners are 4 px for chips, 8 px for controls and rows, 12 px for cards — the
 sidebar keeps its older, subtler 5 / 6 / 7 px radii. Space avatars keep white
 initials on their solid colours. Counts are always the same quiet pill, and
-selection is always a 2 px accent spine plus medium text, never a filled row.
+selection is the filled focused agent row; the active space keeps its spine and
+heavier name.
 The only looping motion is the slow breath of a `Needs you` chip.
 
 ## How it behaves
@@ -131,10 +132,9 @@ with a tick into their icon; the space in use wears a 2 px accent spine and an
 accent ring on its avatar, and a pinned row carries its state dot beside its name
 (the Pinned ribbon is the one section not named after a state). A pin is quiet
 until the pointer is on the row, so a column of them reads as a stripe rather
-than as five buttons. Exactly one row in the list is filled — the space the
-window shows; an agent with the keyboard is marked by a ring on its tile, never
-by a second filled row under the first, so a nested agent cannot masquerade as
-part of its space.
+than as five buttons. The agent the window is in is the one filled row, in both
+list styles; its space keeps the 2 px spine and accent ring but drops its own
+fill, so parent and current row read as a pair instead of two filled blocks.
 
 **Counts mean spaces.** The sidebar's header pill and the sheet's subtitle count
 places to work — never agents, never the worktrees hung under their repo — so the

@@ -2115,7 +2115,7 @@ const when = this.since(a);
           const next = over ? rowKey : null;
           if (this.hoverRow !== next) { this.hoverRow = next; cx.notify(); }
         })
-        .hover((s) => s.bg(t.hover))
+        .when(!a.focused, (el) => el.hover((x) => x.bg(t.hover)))
         .on_click(() => this.focusAgent(a))
         // The inline pin is gone from this list too; the menu still offers it.
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); this.agentMenu(a); })
@@ -2357,6 +2357,9 @@ const when = this.since(a);
     const pinned = list.filter((a) => a.pinned);
     const rest = list.filter((a) => !a.pinned);
     list = [...pinned, ...rest];
+    // The space keeps its spine and name weight while an agent inside it is
+    // focused; the fill belongs to the agent the person is actually in.
+    const focusedIn = (sp) => list.some((a) => a.focused && a.space === sp.id);
 
     // Each row comes back with the thing it stands for, so the keyboard can
     // walk the list in the order it is drawn.
@@ -2440,8 +2443,9 @@ const when = this.since(a);
         .gap(7)
         .overflow_hidden()
         .cursor_pointer()
+        .when(a.focused, (el) => el.bg(t.selected))
         .when(this.kbPaint && this.sel === `ag-${a.address}`, (el) => el.bg(wash(t.accent, "26")))
-        .hover((s) => s.bg(wash(t.foreground, "0b")))
+        .when(!a.focused, (el) => el.hover((x) => x.bg(wash(t.foreground, "0b"))))
         .on_click(() => this.focusAgent(a))
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); this.agentMenu(a); })
         .when(nest > 0, (el) => el.child(div().absolute().left(gutter).top(0).bottom(0).w(1).bg(wash(t.foreground, "12"))))
@@ -2678,7 +2682,7 @@ const when = this.since(a);
           .items_center()
           .rounded(7)
           .overflow_hidden()
-          .when(s.active, (el) => el.bg(t.selected))
+          .when(s.active && !focusedIn(s), (el) => el.bg(t.selected))
           .when(this.kbPaint && this.sel === id, (el) => el.bg(wash(t.accent, "26")))
           .when(removal?.status === "removing", (el) => el.opacity(0.7))
           .when(!s.active, (el) => el.hover((x) => x.bg(t.hover)))

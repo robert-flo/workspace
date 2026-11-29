@@ -114,7 +114,8 @@ Terminology used in this file:
   the old place loses it. The person must not have to open the worktree or open the agent
   by hand, and must not see it in two places in between.
 - This is a watcher/live-data concern, not a refresh button. The sheet and sidebar read the
-  same resolved picture.
+  same resolved picture. No code here may pick a different agent than the one the person
+  clicked: the highlight follows the agent (§14), never just its space or worktree.
 - **A split follows the agent, not its shell.** `Ctrl+Shift+O` / `Ctrl+Shift+E` (and
   `Alt+Shift+Enter` / `Alt+Enter`) open the new pane in the folder the agent's session
   moved to, never in the main checkout its shell still sits in. If the shell is already
@@ -221,13 +222,21 @@ herdr-app check mods/worktrees
 
 ## 14. Row controls and status
 
+- **An agent click highlights the agent.** Clicking an agent row focuses its terminal and
+  the filled selection marker moves to that agent row in both list styles. Its space or
+  worktree may keep a spine and heavier name to show where it sits, but must not keep the
+  filled highlight on its own. Never leave the parent row marked while the agent the person
+  clicked is unmarked.
 - Fold chevrons are **quiet until needed**: they appear on the hovered or keyboard-focused
   row, never on every row at rest. A fold must not also select or open its space, worktree
   or agent — the button stops both the press and the matching release.
 - The New space row shows its bound key as plain dim text on hover/focus, not a permanent
   keycap. Both views read the same keymap for that hint.
-- Counts use one pill in both views. Selection is a 2 px accent spine plus medium text, not
-  a filled row, whatever the list.
+- Counts use one pill in both views. The **focused agent** is the filled row, in both list
+  styles: clicking an agent highlights the agent, not just its space or worktree.
+- The active space or worktree keeps its 2 px accent spine and medium name, but drops its
+  fill while an agent inside it is focused. Parent and current row read as a pair, never as
+  two filled blocks.
 - Agent activity (blocked chip, working spinner and count, done dot and count, or "All
   clear") lives on the **Pinned section header**, the one row that gathers every place. It
   is not in the command bar. Both views show the same states from `agents()`.
