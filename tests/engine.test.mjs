@@ -325,5 +325,37 @@ function body(name) {
   check("a change asks the scanner to repaint the sidebar and the sheet", asks === 1, String(asks));
 }
 
+
+// Enter on a place goes to its shell, not to an agent that happens to live there.
+{
+  const at = src.indexOf("  openSpace(s) {");
+  if (at < 0) throw new Error("no method openSpace");
+  let depth = 0, end = -1;
+  for (let i = at; i < src.length; i++) {
+    if (src[i] === "{") depth++;
+    else if (src[i] === "}" && --depth === 0) { end = i; break; }
+  }
+  const body = src.slice(at, end + 1).replace("  openSpace(s) {", "function openSpace(s) {");
+  const space = { id: "s", tabs: [{ id: "t" }], folder: "/repo" };
+  const open = (paneList) => {
+    const calls = [];
+    const fn = new Function("spaces", "panes", "run", "place", `${body}; return openSpace;`)(
+      () => [space], () => paneList, (name, args) => calls.push([name, args]), (x) => x.folder);
+    fn.call({ spacePin: () => null }, space);
+    return calls;
+  };
+  let calls = open([
+    { terminal: true, tab: "t", pane: "agent-pane", program: { name: "OpenCode" }, focused: true },
+    { terminal: true, tab: "t", pane: "shell-pane", program: { shell: true } },
+  ]);
+  check("Enter on a space focuses its shell, not the focused agent",
+    calls.some((c) => c[0] === "pane.focus" && c[1]?.pane === "shell-pane")
+    && !calls.some((c) => c[0] === "pane.focus" && c[1]?.pane === "agent-pane"), JSON.stringify(calls));
+  calls = open([{ terminal: true, tab: "t", pane: "agent-pane", program: { name: "OpenCode" }, focused: true }]);
+  check("a space with only agents starts a shell instead of focusing one",
+    calls.some((c) => c[0] === "tab.new" && c[1]?.space === "s")
+    && !calls.some((c) => c[0] === "pane.focus"), JSON.stringify(calls));
+}
+
 console.log(failures ? `\n${failures} engine check(s) failed` : "all engine checks passed");
 process.exit(failures ? 1 : 0);
