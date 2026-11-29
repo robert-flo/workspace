@@ -326,35 +326,38 @@ function body(name) {
 }
 
 
-// Enter on a place goes to its shell, not to an agent that happens to live there.
+// Enter on a place always starts a shell in that place's own checkout, never
+// an existing agent session or whatever folder a shell has cd'd into.
 {
   const at = src.indexOf("  openSpace(s) {");
   if (at < 0) throw new Error("no method openSpace");
-  let depth = 0, end = -1;
+  let depth = 0, endAt = -1;
   for (let i = at; i < src.length; i++) {
     if (src[i] === "{") depth++;
-    else if (src[i] === "}" && --depth === 0) { end = i; break; }
+    else if (src[i] === "}" && --depth === 0) { endAt = i; break; }
   }
-  const body = src.slice(at, end + 1).replace("  openSpace(s) {", "function openSpace(s) {");
+  const body = src.slice(at, endAt + 1).replace("  openSpace(s) {", "function openSpace(s) {");
   const space = { id: "s", tabs: [{ id: "t" }], folder: "/repo" };
-  const open = (paneList) => {
+  const open = (rec = null, pin = null) => {
     const calls = [];
-    const fn = new Function("spaces", "panes", "run", "place", `${body}; return openSpace;`)(
-      () => [space], () => paneList, (name, args) => calls.push([name, args]), (x) => x.folder);
-    fn.call({ spacePin: () => null }, space);
+    // No panes and no live-place function are passed at all: using either
+    // would throw here, which is the point of the check.
+    const fn = new Function("spaces", "run", "spaceRecord", `${body}; return openSpace;`)(
+      () => [space], (name, args) => calls.push([name, args]), () => rec);
+    fn.call({ spacePin: () => pin }, space);
     return calls;
   };
-  let calls = open([
-    { terminal: true, tab: "t", pane: "agent-pane", program: { name: "OpenCode" }, focused: true },
-    { terminal: true, tab: "t", pane: "shell-pane", program: { shell: true } },
-  ]);
-  check("Enter on a space focuses its shell, not the focused agent",
-    calls.some((c) => c[0] === "pane.focus" && c[1]?.pane === "shell-pane")
-    && !calls.some((c) => c[0] === "pane.focus" && c[1]?.pane === "agent-pane"), JSON.stringify(calls));
-  calls = open([{ terminal: true, tab: "t", pane: "agent-pane", program: { name: "OpenCode" }, focused: true }]);
-  check("a space with only agents starts a shell instead of focusing one",
-    calls.some((c) => c[0] === "tab.new" && c[1]?.space === "s")
-    && !calls.some((c) => c[0] === "pane.focus"), JSON.stringify(calls));
+  let calls = open();
+  check("Enter always starts a new shell, never focuses an existing pane",
+    calls.map((c) => c[0]).join(",") === "space.select,tab.new", JSON.stringify(calls));
+  check("a repo space starts its shell in its own root",
+    calls[1]?.[1]?.folder === "/repo", JSON.stringify(calls));
+  calls = open({ worktreePath: "/repo/wt", root: "/repo" });
+  check("a worktree space starts its shell on its own branch",
+    calls[1]?.[1]?.folder === "/repo/wt", JSON.stringify(calls));
+  calls = open(null, { folder: "/pinned" });
+  check("a pinned place starts its shell in the place it keeps",
+    calls[1]?.[1]?.folder === "/pinned", JSON.stringify(calls));
 }
 
 console.log(failures ? `\n${failures} engine check(s) failed` : "all engine checks passed");

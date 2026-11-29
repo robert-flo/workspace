@@ -1785,20 +1785,15 @@ export class Workspace extends View {
   openSpace(s) {
     const cur = spaces().find((x) => x.id === s.id) ?? s;
     run("space.select", { id: cur.id });
-    const tabs = new Set((cur.tabs ?? []).map((t) => t.id));
-    const here = panes().filter((p) => p.terminal && tabs.has(p.tab));
-    // Enter on a place is a way to its shell, not to whichever agent happened
-    // to be focused there. Focus an existing shell; otherwise start one.
-    const isShell = (p) => Boolean(p.shell || p.program?.shell || p.program?.key === "shell");
-    const shells = here.filter(isShell);
-    const shell = shells.find((p) => p.focused) ?? shells[0];
-    if (shell) {
-      run("pane.focus", { pane: shell.pane });
-      return;
-    }
+    // Always a new shell, in this place's own checkout. An existing pane may
+    // be an agent's session, and a shell may have cd'd into a worktree: neither
+    // is where the row says to go. The recorded root/worktree path is.
+    const rec = spaceRecord(cur);
     const pin = this.spacePin(cur);
-    run("tab.new", { space: cur.id, folder: pin?.folder ?? place(cur) ?? cur.folder });
+    const folder = rec?.worktreePath ?? rec?.root ?? pin?.folder ?? cur.folder ?? null;
+    run("tab.new", { space: cur.id, ...(folder ? { folder } : {}) });
   }
+
 
   // New space: a place, never a second checkout of the same repo. From a
   // worktree it belongs in the repo's main checkout; a space actually standing
