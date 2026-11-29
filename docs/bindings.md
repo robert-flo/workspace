@@ -2,8 +2,8 @@
 
 Every key this setup binds, what it does, and the file itself. Bindings are
 written the way `keys.json` writes them: lowercase modifiers, joined with `-`
-(`ctrl-shift-x`, `alt-1`). Herdr's keys sheet — the keyboard icon in the sidebar
-footer — lists the same bindings, searchable, inside the app.
+(`ctrl-shift-x`, `alt-1`). Herdr's keys sheet (`ctrl-?`) lists the same bindings,
+searchable, inside the app.
 
 The tables group the bindings by what they do. *This layout* is what this setup
 adds for itself; `keys.json` also carries the layout's overrides for its own

@@ -100,8 +100,10 @@ integration, and everyone else's is generated on their own machine.
 
 ## More
 
-`RECIPE.md` is the brief another agent can rebuild it from, `RULES.md` is the
-behaviour contract it must keep, and `layouts/workspace.json` is the window. The checks are
+`RECIPE.md` is the brief another agent can rebuild it from,
+[docs/rules.md](docs/rules.md) is the behaviour contract it must keep,
+[docs/design.md](docs/design.md) records
+the design language, and `layouts/workspace.json` is the window. The checks are
 `node tests/*.test.mjs` and `herdr-app check mods/<name>`. Listed at
 [herdr.dev/layouts/tahadx/workspace](https://herdr.dev/layouts/tahadx/workspace).
 MIT — see [LICENSE](LICENSE).
