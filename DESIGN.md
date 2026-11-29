@@ -70,6 +70,7 @@ cards. Icons are drawn, never font glyphs, at one stroke weight per grid.
 - Do keep every count in the same pill. Fill the focused agent row in both list
   styles and in the find sheet; let the active space keep only its spine and
   heavier name. The sheet opens with its first highlight on the current place.
+  Child rows use one `↳` glyph for depth in both views, never hairline gutters.
 - Do keep the sidebar's two states — shown at its remembered width, or hidden —
   reachable from one control and from the same key.
 - Don't add floating tabs, a second accent, or looping motion beyond the slow

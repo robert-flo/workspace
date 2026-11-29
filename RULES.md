@@ -44,6 +44,8 @@ Terminology used in this file:
   `sidebar.js` is a bug.
 - A view may abbreviate *presentation* (a chip instead of a full title); it may never
   change *which rows exist*, their order, or what an action does.
+- Tree depth is drawn the same in both views: one quiet `↳` before the row's icon.
+  No hairline gutter or branch ladder in either view.
 - When the person says "update the view", they mean **both**.
 
 ## 3. Pins

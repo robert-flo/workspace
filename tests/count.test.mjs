@@ -127,6 +127,10 @@ check("the find sheet's spine stays on the active space or worktree",
   /\.when\(s\.active, \(el\) => el\.child\(div\(\)\.absolute\(\)\.left\(0\)/.test(palette)
   && !/\.when\(on, \(el\) => el\.child\(div\(\)\.absolute\(\)\.left\(0\)/.test(palette));
 
+check("both views draw child rows with the same ↳ glyph, not hairline gutters",
+  /this\.childMark\(t\)/.test(sidebar) && /child\("↳"\)/.test(palette)
+  && !/left\(gutter\)/.test(sidebar));
+
 if (failures) {
   console.error(`\n${failures} spaces-count check(s) failed`);
   process.exit(1);

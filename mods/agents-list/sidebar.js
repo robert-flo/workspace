@@ -1919,9 +1919,7 @@ export class Sidebar extends Workspace {
       .when(this.kbPaint && this.sel === `sub-${k.address}`, (el) => el.bg(wash(t.accent, "26")))
       .hover((s) => s.bg(wash(t.foreground, "0b")))
       .on_click(() => this.focusAgent(k))
-      .children(s.lines.map(l => div().self_start().mt(-4).w(9).h(18).mr(4).flex_none()
-        .when(Boolean(l), el => el.border_l(1.5).border_color(wash(t.foreground, "1c")))
-        .when(l === "└" || l === "├", el => el.border_b(1.5).rounded_bl(6))))
+      .child(this.childMark(t))
       .child(div().mr(8).child(programTile(t, k.program, 18, 11.5).when(on, (el) => el.border_color(wash(t.accent, "70")))))
       .child(div().flex_1().min_w(0).truncate().text_color(t.foreground)
         .when(on, (el) => el.font_medium())
@@ -1969,7 +1967,13 @@ export class Sidebar extends Workspace {
     return div().size(7).mx(3).flex_none().rounded(4).bg(a.status === "done" ? color : "#00000000");
   }
 
-  // A sub-agent: the tree lines in front of it, then its own name.
+  // A child row is marked the way the find sheet marks it: one quiet ↳, not a
+  // ladder of hairlines. Space, worktree and agent rows all use the same glyph.
+  childMark(t) {
+    return div().w(10).flex_none().text_size(11).text_color(wash(t.muted, "cc")).child("↳");
+  }
+
+// A sub-agent: the tree lines in front of it, then its own name.
   plainSubRow(t, s, shown, compact) {
     const k = s.t;
     const st = kidStatus(k, this.listed);
@@ -1989,9 +1993,7 @@ export class Sidebar extends Workspace {
       .when(this.kbPaint && this.sel === `sub-${k.address}`, (el) => el.bg(wash(t.accent, "26")))
       .hover((s) => s.bg(t.hover))
       .on_click(() => this.focusAgent(k))
-      .children(s.lines.map((l) => div().self_start().mt(-4).w(9).h(17).mr(4).flex_none()
-        .when(Boolean(l), (el) => el.border_l(1.5).border_color(t.input))
-        .when(l === "└" || l === "├", (el) => el.border_b(1.5).rounded_bl(6))))
+      .child(this.childMark(t))
       .when(Boolean(pic), (el) => el.child(div().mr(8).child(pic)))
       .child(div().flex_1().truncate().text_color(on ? t.foreground : t.muted).child(k.name || k.template || k.program?.name || k.address))
       .child(this.plainStatus(t, { status: st }, compact));
@@ -2420,9 +2422,6 @@ const when = this.since(a);
       const more = detail.get(a.address);
       // An agent on another machine (`vps/t7`) says which.
       const machine = a.address.includes("/") ? a.address.split("/")[0] : null;
-      // The tree gutter follows the row's own indent (a worktree's agents are
-      // one level deeper than a repo's).
-      const gutter = 30 + Math.max(0, nest - 1) * 29;
 const when = this.since(a);
       const idle = a.status === "idle" && !a.focused;
       const isPinned = a.pinned;
@@ -2448,8 +2447,7 @@ const when = this.since(a);
         .when(!a.focused, (el) => el.hover((x) => x.bg(wash(t.foreground, "0b"))))
         .on_click(() => this.focusAgent(a))
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); this.agentMenu(a); })
-        .when(nest > 0, (el) => el.child(div().absolute().left(gutter).top(0).bottom(0).w(1).bg(wash(t.foreground, "12"))))
-        .when(nest > 0, (el) => el.child(div().absolute().left(gutter).top(17).w(7).h(1).bg(wash(t.foreground, "12"))))
+        .child(this.childMark(t))
         .child(div().id(`agent-fold-${a.address}`).flex_none()
           .when(subs.length > 0, el => el.on_click((_e, cx) => {
             cx.stop_propagation();
@@ -2674,7 +2672,7 @@ const when = this.since(a);
           .id(id)
           .relative()
           .mx(2)
-          .pl(tree ? 36 : 7)
+          .pl(tree ? 26 : 7)
           .pr(3)
           .h(tree ? 28 : 30)
           .flex_none()
@@ -2782,8 +2780,7 @@ const when = this.since(a);
           .when(s.active, (el) => el.child(div().absolute().left(0).top(6).bottom(6).w(2).rounded(1).bg(t.accent)))
           // A worktree runs under its checkout on a hairline, so the two levels
           // read as one tree rather than as two indents.
-          .when(tree, (el) => el.child(div().absolute().left(30).top(0).bottom(0).w(1).bg(wash(t.foreground, "12"))))
-          .when(tree, (el) => el.child(div().absolute().left(30).top(14).w(7).h(1).bg(wash(t.foreground, "12"))))
+          .when(tree, (el) => el.child(this.childMark(t)))
           .when(tree, (el) => el.child(svg("mods/workspace-chrome/branch.svg").size(12).flex_none().text_color(t.dim)))
           .when(linked, (el) => el.child(svg("mods/workspace-chrome/branch.svg").size(13).flex_none().text_color(t.muted)))
           .when(!tree && !linked, (el) => el.child(div().size(18).flex_none().rounded(5).bg(fill).relative()
@@ -2856,7 +2853,7 @@ const when = this.since(a);
           .id(`ck-${s.machine ?? ""}-${c.path}`)
           .relative()
           .mx(2)
-          .pl(36)
+          .pl(26)
           .pr(5)
           .h(28)
           .flex_none()
@@ -2871,8 +2868,7 @@ const when = this.since(a);
           .tooltip(removal?.status === "failed" ? removal.error : `${c.path} · click to open it as a space`)
           .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); this.checkoutMenu(c.path, s.machine); })
           .on_click(() => { if (removal?.status === "removing") return; this.openCheckout({ path: c.path, on: s.machine ?? null, c }); })
-          .child(div().absolute().left(30).top(0).bottom(0).w(1).bg(wash(t.foreground, "12")))
-          .child(div().absolute().left(30).top(14).w(7).h(1).bg(wash(t.foreground, "12")))
+          .child(this.childMark(t))
           .child(svg("mods/workspace-chrome/branch.svg").size(12).flex_none().text_color(t.muted))
           .child(div().flex_shrink(1).min_w(30).max_w(150).truncate().text_size(12).text_color(wash(t.foreground, "e6")).child(c.branch ?? base(c.path)))
           .when(!removal, (el) => el.child(div().flex_1()))

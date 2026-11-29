@@ -127,8 +127,8 @@ way Herdr's own spaces list draws them: an 18 px avatar with the space's initial
 in its colour (a branch icon for a worktree), the name as given, and the repo or
 branch plus `↑ahead`/`↓behind` on the right only where they are unusual, in fixed
 slots so a branch coming and going never moves the counts. A worktree, an
-unopened checkout and a nested agent all hang off the same 1 px hairline gutter
-with a tick into their icon; the space in use wears a 2 px accent spine and an
+unopened checkout and a nested agent are marked with the same quiet `↳` as the
+find sheet, one glyph in front of the icon instead of a ladder of hairlines; the space in use wears a 2 px accent spine and an
 accent ring on its avatar, and a pinned row carries its state dot beside its name
 (the Pinned ribbon is the one section not named after a state). A pin is quiet
 until the pointer is on the row, so a column of them reads as a stripe rather
