@@ -880,8 +880,15 @@ export class Palette extends Workspace {
     const rows = this.rows();
     const pick = rows.filter((r) => r.kind !== "head");
     if (this.at === null) {
-      const actives = pick.flatMap((r, i) => (r.kind === "space" && r.s.active ? [i] : []));
-      this.at = actives.length ? actives[actives.length - 1] : 0;
+      // The first highlight is where the person already is: the focused agent
+      // when there is one, otherwise the active space or worktree.
+      const focused = agents().find((a) => a.focused);
+      const here = focused ? pick.findIndex((r) => r.kind === "agent" && r.a.address === focused.address) : -1;
+      if (here >= 0) this.at = here;
+      else {
+        const actives = pick.flatMap((r, i) => (r.kind === "space" && r.s.active ? [i] : []));
+        this.at = actives.length ? actives[actives.length - 1] : 0;
+      }
     } else if (this.at < 0) {
       // Fresh typing: the highlight belongs on the hit itself, not on the space
       // that came along with it.
@@ -1038,7 +1045,7 @@ export class Palette extends Workspace {
             }
             cx.notify();
           })
-          .when(on, (el) => el.child(div().absolute().left(0).top(8).bottom(8).w(2).rounded(1).bg(t.accent)))
+          .when(s.active, (el) => el.child(div().absolute().left(0).top(8).bottom(8).w(2).rounded(1).bg(t.accent)))
           .when(Boolean(r.depth), (el) => el.child(div().w(10).flex_none().text_size(11).text_color(wash(t.muted, "cc")).child("↳")))
           // A worktree space reads as a branch, not as a space of its own.
           .when(!this.isWorktree(s), (el) => el.child(this.avatar(t, s, Boolean(r.inPins), shown)
@@ -1068,7 +1075,6 @@ export class Palette extends Workspace {
           .when(on, (el) => el.bg(wash(t.accent, "16")))
           .when(!on, (el) => el.hover((x) => x.bg(wash(t.foreground, "0b"))))
           .on_click(() => this.openRow(this.paletteRow(r)))
-          .when(on, (el) => el.child(div().absolute().left(0).top(8).bottom(8).w(2).rounded(1).bg(t.accent)))
           .child(h_flex().size(20).flex_none().rounded(8).bg(fill).items_center().justify_center()
             .border(1).border_color(wash(t.foreground, "14"))
             .text_size(11).font_bold().text_color("#ffffff")
@@ -1087,7 +1093,6 @@ export class Palette extends Workspace {
           .when(!on, (el) => el.hover((x) => x.bg(wash(t.foreground, "0b"))))
           .when(removal?.status === "removing", (el) => el.opacity(0.7))
           .on_click(() => this.openRow(this.paletteRow(r)))
-          .when(on, (el) => el.child(div().absolute().left(0).top(7).bottom(7).w(2).rounded(1).bg(t.accent)))
           .when(Boolean(r.depth), (el) => el.child(div().w(10).flex_none().text_size(11).text_color(wash(t.muted, "cc")).child("↳")))
           .child(svg("mods/workspace-chrome/branch.svg").size(13).flex_none().text_color(t.muted))
           .child(this.label(c.branch ?? c.path.split("/").pop(), t, 12.5, t.muted))
@@ -1099,15 +1104,15 @@ export class Palette extends Workspace {
       if (r.kind === "agent") {
         const a = r.a, p = a.program;
         return h_flex().id(`pal-agent-${r.inPins ? "pin-" : ""}${a.address}`).relative().mx(4).pl(8 + (r.depth ?? 0) * 16).pr(10).h(38).rounded(12).gap(9).items_center()
+          .when(a.focused, (el) => el.bg(t.selected))
           .when(on, (el) => el.bg(wash(t.accent, "16")))
-          .when(!on, (el) => el.hover((x) => x.bg(wash(t.foreground, "0b"))))
+          .when(!on && !a.focused, (el) => el.hover((x) => x.bg(wash(t.foreground, "0b"))))
           .on_click(() => this.openRow(this.paletteRow(r)))
-          .when(on, (el) => el.child(div().absolute().left(0).top(8).bottom(8).w(2).rounded(1).bg(t.accent)))
           // A child of a space, marked the way a worktree child is.
           .when(Boolean(r.depth), (el) => el.child(div().w(10).flex_none().text_size(11).text_color(wash(t.muted, "cc")).child("↳")))
-          .child(programTile(t, p, 22, 13))
+          .child(programTile(t, p, 22, 13).when(a.focused, (el) => el.border_color(wash(t.accent, "70"))))
           .child(h_flex().flex_1().min_w(0).gap(6).items_center()
-            .child(this.label(a.title || p?.name || a.app || "agent", t, 12.5, a.status === "idle" ? t.muted : t.foreground))
+            .child(this.label(a.title || p?.name || a.app || "agent", t, 12.5, a.status === "idle" ? t.muted : t.foreground, a.focused))
             .when(Boolean(a.tab_name) && !/^\d+$/.test(a.tab_name ?? ""), (el) => el.child(div().flex_none().max_w(90).truncate().text_size(10).text_color(wash(t.muted, "cc")).child(a.tab_name))))
           .when(Boolean(a.space_name) && !r.depth, (el) => el.child(div().max_w(120).truncate().text_size(10).text_color(wash(t.muted, "cc")).child(a.space_name)))
           .when(a.status === "blocked", (el) => el.child(div().flex_none().px(6).h(18).flex().items_center().rounded(8).bg(wash(t.blocked, "20")).text_size(10).font_semibold().text_color(t.blocked).child("Needs you")))

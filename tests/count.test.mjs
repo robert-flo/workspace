@@ -118,6 +118,15 @@ check("both list styles fill the focused agent row",
 check("the active space keeps its spine but drops its fill when an agent inside is focused",
   /s\.active && !focusedIn\(s\)/.test(sidebar));
 
+check("the find sheet fills the agent the window is on",
+  /\.when\(a\.focused, \(el\) => el\.bg\(t\.selected\)\)/.test(palette));
+check("the find sheet opens on the focused agent, else the active place",
+  /const focused = agents\(\)\.find\(\(a\) => a\.focused\)/.test(palette)
+  && /r\.kind === "agent" && r\.a\.address === focused\.address/.test(palette));
+check("the find sheet's spine stays on the active space or worktree",
+  /\.when\(s\.active, \(el\) => el\.child\(div\(\)\.absolute\(\)\.left\(0\)/.test(palette)
+  && !/\.when\(on, \(el\) => el\.child\(div\(\)\.absolute\(\)\.left\(0\)/.test(palette));
+
 if (failures) {
   console.error(`\n${failures} spaces-count check(s) failed`);
   process.exit(1);

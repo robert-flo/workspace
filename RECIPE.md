@@ -295,7 +295,10 @@ and offers to make one.
   `kleeamp desk` finds the space and its desktop checkout, `needs` finds what is
   blocked, and the matched characters are drawn semibold in the row. `↑`/`↓` to
   move, `Enter` to go (space → select it, agent → focus it, worktree → open it,
-  pin → open a space there, or go to the space already there).
+  pin → open a space there, or go to the space already there). On open, the first
+  highlight sits on the focused agent, else the active space or worktree; the
+  focused agent is filled with an accent ring on its tile. The 2 px spine stays
+  on the active space/worktree row and never follows the keyboard selection.
 - **`Ctrl+J`/`Ctrl+K` are shared with pane movement, and separated by the panel.**
   `keys.json` (under `layout:workspace`) binds them to `command-bar.dir_down`/`dir_up`,
   which moves pane focus when no panel is open, hands them to the search sheet when

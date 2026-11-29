@@ -79,6 +79,8 @@ Terminology used in this file:
 
 - The sheet searches **everything**: spaces, pins, worktrees, branches, folders, agent
   names and tab titles. Terms are ANDed (`web hotfix`).
+- Its **first highlight** is where the person already is: the focused agent, else the
+  active space or worktree. One row carries it, never the agent and its parent together.
 - **A matched space brings its family**: the space, all its worktrees, and their agents.
 - **A matched worktree or agent is highlighted, never shown bare**: its space (or its
   repo/pin family), the sibling worktrees and the agents stay visible around it, so the
@@ -233,7 +235,9 @@ herdr-app check mods/worktrees
 - The New space row shows its bound key as plain dim text on hover/focus, not a permanent
   keycap. Both views read the same keymap for that hint.
 - Counts use one pill in both views. The **focused agent** is the filled row, in both list
-  styles: clicking an agent highlights the agent, not just its space or worktree.
+  styles and in the find sheet: clicking an agent highlights the agent, not just its space
+  or worktree. The sheet's left spine belongs to the active space/worktree, never to the
+  keyboard-selected row.
 - The active space or worktree keeps its 2 px accent spine and medium name, but drops its
   fill while an agent inside it is focused. Parent and current row read as a pair, never as
   two filled blocks.
