@@ -78,7 +78,6 @@
                   },
                   "radius": 12,
                   "gap": 8,
-                  "veil": 0.25,
                   "lone": true,
                   "header": {
                     "content": {

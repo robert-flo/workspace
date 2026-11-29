@@ -61,8 +61,9 @@ follows the Omarchy theme and both appearances.
 tab as cards — 12 px radius, 1 px `border` (the same 1 px in `accent` while the
 pane has the keyboard, so focus never shifts the terminal), `background` fill,
 8 px between panes, framed even when the tab has a
-single pane, with a soft shadow under the group and along the sidebar's edge,
-and a 0.25 veil over panes that are not focused. Terminal text sits 16 px from
+single pane, with a soft shadow under the group and along the sidebar's edge.
+Focus is shown by the border alone — unfocused terminals keep their text at full
+strength. Terminal text sits 16 px from
 the top and 14 px from the side, at 1.15 line height. Every pane also carries a
 `glass-pane` header, 5000 px tall: a 32 px strip in `surface` with a hairline
 under it shows the program's tile, its

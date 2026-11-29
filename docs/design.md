@@ -55,9 +55,9 @@ window, but its rows and buttons stop the press so a click stays a click.
 ## Elevation & Depth
 
 A half-pixel, low-alpha hairline and a soft shadow are the whole depth language.
-The pane framings veil panes that are not focused, so attention reads at a glance
-when a tab is split. Hairlines are washed from the foreground so they stay quiet
-on every surface.
+Focus is carried by the pane border alone; unfocused panes keep their text at
+full strength. Hairlines are washed from the foreground so they stay quiet on
+every surface.
 
 ## Shapes
 
