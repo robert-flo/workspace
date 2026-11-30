@@ -17,7 +17,8 @@ titles and states at once, so `web hotfix` finds a space and its checkout and
 worktrees with it; a matched agent can be reached through its space.
 
 **It acts, not just jumps.** `↑`/`↓` or `Ctrl+J`/`Ctrl+K` walk, `Enter` switches
-to a space, focuses an agent, opens a checkout or a pin's shell. Then `Ctrl+P`
+to a space and the shell it already has there (starting one if none), focuses an
+agent, opens a checkout or a pin's shell. Then `Ctrl+P`
 pins the place, `Ctrl+R` renames it, `Ctrl+Shift+J`/`Ctrl+Shift+K` move the
 space a row, `Ctrl+A` starts a worktree from it, `Ctrl+D` closes the space,
 stops the agent or removes the checkout. `Esc` or `Alt+F` closes the sheet.

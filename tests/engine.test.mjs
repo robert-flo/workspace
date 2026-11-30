@@ -326,8 +326,9 @@ function body(name) {
 }
 
 
-// Enter on a place always starts a shell in that place's own checkout, never
-// an existing agent session or whatever folder a shell has cd'd into.
+// Enter on a place goes back to the terminal that place already has on its own
+// branch; a place without one starts a shell there. An agent's session and a
+// shell standing in another checkout are never reused.
 {
   const at = src.indexOf("  openSpace(s) {");
   if (at < 0) throw new Error("no method openSpace");
@@ -337,27 +338,52 @@ function body(name) {
     else if (src[i] === "}" && --depth === 0) { endAt = i; break; }
   }
   const body = src.slice(at, endAt + 1).replace("  openSpace(s) {", "function openSpace(s) {");
+  const insideFn = new Function("norm", `${constant("inside")}; return inside;`)(norm);
+  const shellBody = `${lift("shellInSpace")}; return shellInSpace;`;
   const space = { id: "s", tabs: [{ id: "t" }], folder: "/repo" };
-  const open = (rec = null, pin = null) => {
+  const shell = (cwd, extra = {}) => ({ pane: `pane-${cwd}`, terminal: `term-${cwd}`, tab: "t", cwd,
+    program: { key: "shell", shell: true }, status: null, app: null, ...extra });
+  const open = (rec = null, pin = null, paneList = []) => {
     const calls = [];
-    // No panes and no live-place function are passed at all: using either
-    // would throw here, which is the point of the check.
-    const fn = new Function("spaces", "run", "spaceRecord", `${body}; return openSpace;`)(
-      () => [space], (name, args) => calls.push([name, args]), () => rec);
+    const shellInSpace = new Function("tidyPath", "inside", "panes", shellBody)(tidyPath, insideFn, () => paneList);
+    const fn = new Function("spaces", "run", "spaceRecord", "shellInSpace",
+      `${body}; return openSpace;`)(
+      () => [space], (name, args) => calls.push([name, args]), () => rec, shellInSpace);
     fn.call({ spacePin: () => pin }, space);
     return calls;
   };
+  const names = (calls) => calls.map((c) => c[0]).join(",");
+
   let calls = open();
-  check("Enter always starts a new shell, never focuses an existing pane",
-    calls.map((c) => c[0]).join(",") === "space.select,tab.new", JSON.stringify(calls));
-  check("a repo space starts its shell in its own root",
-    calls[1]?.[1]?.folder === "/repo", JSON.stringify(calls));
-  calls = open({ worktreePath: "/repo/wt", root: "/repo" });
-  check("a worktree space starts its shell on its own branch",
-    calls[1]?.[1]?.folder === "/repo/wt", JSON.stringify(calls));
+  check("a place with no shell starts one in its own root",
+    names(calls) === "space.select,tab.new" && calls[1]?.[1]?.folder === "/repo", JSON.stringify(calls));
+  calls = open(null, null, [shell("/repo/src")]);
+  check("a shell already on the place's branch is focused, not duplicated",
+    names(calls) === "space.select,tab.select,pane.focus" && calls[2]?.[1]?.pane === "pane-/repo/src", JSON.stringify(calls));
+  calls = open(null, null, [shell("/repo", { program: { key: "nvim", shell: false }, cwd: "/repo" })]);
+  check("a tab running a program on the branch is gone to as well",
+    names(calls) === "space.select,tab.select,pane.focus", JSON.stringify(calls));
+  calls = open(null, null, [shell("/repo", { program: { key: "claude", agent: true }, status: "idle", app: "claude-code" })]);
+  check("an agent's session is never reused for the place",
+    names(calls) === "space.select,tab.new", JSON.stringify(calls));
+  calls = open(null, null, [shell("/other")]);
+  check("a shell in another checkout does not count",
+    names(calls) === "space.select,tab.new", JSON.stringify(calls));
+  calls = open(null, null, [shell("/repo", { tab: "u" })]);
+  check("a shell in another space's tab does not count",
+    names(calls) === "space.select,tab.new", JSON.stringify(calls));
+  calls = open({ worktreePath: "/repo/wt", root: "/repo" }, null, [shell("/repo/src")]);
+  check("a worktree place does not reuse the main checkout's shell",
+    names(calls) === "space.select,tab.new" && calls[1]?.[1]?.folder === "/repo/wt", JSON.stringify(calls));
+  calls = open({ worktreePath: "/repo/wt", root: "/repo" }, null, [shell("/repo/wt/src")]);
+  check("a worktree place reuses the shell on its own branch",
+    names(calls) === "space.select,tab.select,pane.focus" && calls[2]?.[1]?.pane === "pane-/repo/wt/src", JSON.stringify(calls));
+  calls = open(null, { folder: "/pinned" }, [shell("/pinned/work")]);
+  check("a pinned place reuses the shell in the place it keeps",
+    names(calls) === "space.select,tab.select,pane.focus", JSON.stringify(calls));
   calls = open(null, { folder: "/pinned" });
-  check("a pinned place starts its shell in the place it keeps",
-    calls[1]?.[1]?.folder === "/pinned", JSON.stringify(calls));
+  check("a pinned place without a shell starts one in the place it keeps",
+    names(calls) === "space.select,tab.new" && calls[1]?.[1]?.folder === "/pinned", JSON.stringify(calls));
 }
 
 console.log(failures ? `\n${failures} engine check(s) failed` : "all engine checks passed");

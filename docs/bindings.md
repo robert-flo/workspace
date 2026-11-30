@@ -111,7 +111,7 @@ the sidebar is shown or hidden.
 | `ctrl-j` / `ctrl-k` | Walk the rows (Up and Down do the same) |
 | `home` | The first row |
 | `end` | The last row |
-| `enter` | Go there: a new shell on the space/worktree branch, focus the agent, open the checkout |
+| `enter` | Go there: the shell already on the space/worktree branch (start one if none), focus the agent, open the checkout |
 | `ctrl-d` | Close the space, stop the agent, or remove the worktree (asks first) |
 | `ctrl-p` | Pin or unpin the space |
 | `ctrl-r` | Rename the space |
@@ -128,7 +128,7 @@ the sidebar is shown or hidden.
 | Key | Action |
 | --- | --- |
 | `ctrl-j` / `ctrl-k` | Walk the rows |
-| `enter` | Go there: a new shell on that branch, or the agent itself for an agent row |
+| `enter` | Go there: the shell already on that branch (start one if none), or the agent itself for an agent row |
 | `ctrl-a` | Make a worktree of the row's repo |
 | `ctrl-p` | Pin or unpin the space |
 | `ctrl-r` | Rename the space |

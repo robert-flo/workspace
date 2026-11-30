@@ -297,9 +297,10 @@ and offers to make one.
   blocked, and the matched characters are drawn semibold in the row. `↑`/`↓` to
   move, `Enter` to go (space → select it, agent → focus it, worktree → open it,
   pin → open a space there, or go to the space already there). A space or worktree
-  always starts a new shell on that place's own branch — its recorded worktree
-  path or checkout root, never a live folder a shell has wandered into and never
-  an agent's session. On open, the first
+  goes back to the shell it already has on that place's own branch — its recorded
+  worktree path or checkout root; only a place with none starts a new shell there.
+  A live folder a shell has wandered into is never the place's branch, and an
+  agent's session is never reused. On open, the first
   highlight sits on the focused agent, else the active space or worktree; the
   focused agent is filled with an accent ring on its tile. The 2 px spine stays
   on the active space/worktree row and never follows the keyboard selection.

@@ -1239,6 +1239,25 @@ export function openSpaceFor(path, on, all = spaces(), ps = panes()) {
     && (inside(norm(place(s, ps)), target) || inside(norm(s.folder), target)));
 }
 
+// The terminal a place already has on its own branch: a pane in one of the
+// space's tabs that is standing inside the place's checkout. An agent's session
+// is never it — Enter on an agent row focuses that agent, and opening a place
+// must not hijack a session — so a space whose only terminals are agents still
+// starts a shell. A plain shell wins over a tab running an editor or a server,
+// and the tab the space already shows wins over another tab; any other terminal
+// on the branch is still gone to rather than duplicated.
+export function shellInSpace(s, folder, all = panes()) {
+  const dir = tidyPath(folder ?? "");
+  if (!s?.id || !dir) return null;
+  const tabs = new Map((s.tabs ?? []).map((t) => [t?.id, Boolean(t?.active)]));
+  const here = (all ?? []).filter((p) => p?.terminal && p?.pane && tabs.has(p.tab)
+    && p.cwd && inside(tidyPath(p.cwd), dir)
+    && !p.app && !p.program?.agent && p.status == null);
+  const isShell = (p) => Boolean(p.program?.shell || p.program?.key === "shell");
+  const shown = here.filter((p) => tabs.get(p.tab));
+  return shown.find(isShell) ?? here.find(isShell) ?? shown[0] ?? here[0] ?? null;
+}
+
 // Where a new space should start when the focused place is a worktree. A space
 // is a place; a worktree is a checkout under its repo, and a second space in
 // that checkout is drawn as another worktree row instead of a place. So the new
@@ -1777,20 +1796,27 @@ export class Workspace extends View {
     run("space.new", { folder: r.path, name, machine: r.on ?? "" });
   }
 
-  // Opening a space with no terminal anywhere — no tabs, or only mod panes —
-  // starts a shell there, so a pinned space whose terminal is gone still lands
-  // you somewhere to type. It starts in the space's place, never in the machine's
-  // home: a space made in `reel` whose pane has wandered must come back to
-  // `reel`, not open `~` and rename the place after it.
+  // Opening a space goes back to the shell that place already has on its own
+  // branch. A place with no terminal in its checkout — or only an agent's
+  // session — gets a shell there, so a pinned space whose terminal is gone
+  // still lands somewhere to type. It starts in the space's place, never in the
+  // machine's home: a space made in `reel` whose pane has wandered must come
+  // back to `reel`, not open `~` and rename the place after it.
   openSpace(s) {
     const cur = spaces().find((x) => x.id === s.id) ?? s;
     run("space.select", { id: cur.id });
-    // Always a new shell, in this place's own checkout. An existing pane may
-    // be an agent's session, and a shell may have cd'd into a worktree: neither
-    // is where the row says to go. The recorded root/worktree path is.
+    // The recorded root/worktree path decides the branch, never a shell's live
+    // folder: a shell may have cd'd into another checkout, and that is not the
+    // place the row names.
     const rec = spaceRecord(cur);
     const pin = this.spacePin(cur);
     const folder = rec?.worktreePath ?? rec?.root ?? pin?.folder ?? cur.folder ?? null;
+    const shell = shellInSpace(cur, folder);
+    if (shell) {
+      run("tab.select", { id: shell.tab });
+      run("pane.focus", { pane: shell.pane });
+      return;
+    }
     run("tab.new", { space: cur.id, ...(folder ? { folder } : {}) });
   }
 

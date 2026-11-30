@@ -231,11 +231,14 @@ herdr-app check mods/worktrees
   worktree may keep a spine and heavier name to show where it sits, but must not keep the
   filled highlight on its own. Never leave the parent row marked while the agent the person
   clicked is unmarked.
-- `Enter` on a **space or worktree** always starts a **new shell on that place's own
-  branch**: its recorded worktree path, else its checkout root, else the folder the pin
-  keeps. Never focus an existing pane — it may be an agent's session — and never use the
-  live folder a shell has cd'd into, which can be another checkout. `Enter` on an agent
-  row focuses that agent.
+- `Enter` on a **space or worktree** goes back to the **terminal that place already
+  has on its own branch** — a pane in one of the space's tabs standing inside its
+  recorded worktree path, else its checkout root, else the folder the pin keeps.
+  Only when there is none does it start a **new shell** there, in that same folder.
+  Never reuse an agent's session — `Enter` on an agent row focuses that agent — and
+  never treat a shell that has cd'd into another checkout as the place's shell. A
+  plain shell wins over a tab running an editor or a server; any other terminal on
+  the branch is still gone to rather than duplicated.
 - Fold chevrons are **quiet until needed**: they appear on the hovered or keyboard-focused
   row, never on every row at rest. A fold must not also select or open its space, worktree
   or agent — the button stops both the press and the matching release.
