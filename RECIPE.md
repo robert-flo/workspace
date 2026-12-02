@@ -255,9 +255,10 @@ and offers to make one.
 - Drag the footer: the window moves (the strip is the drag handle; its buttons
   stop the press). `Ctrl+Shift+B` toggles the sidebar from the bar and from the
   terminal, whatever state it is in.
-- The sidebar never folds to a rail. A hidden sidebar opens at `shared("sidebar.width")`;
-  a remembered width below 160 px is treated as 268. The footer keeps its machine
-  name and both controls at every width.
+- The sidebar never folds to a rail. A hidden sidebar opens at `shared("sidebar.width")`,
+  which the panel keeps at the last width it settled at; a remembered width below 160 px
+  is treated as 268. Focusing a sidebar that is already shown leaves its width alone. The
+  footer keeps its machine name and both controls at every width.
 
 **In the panes**
 

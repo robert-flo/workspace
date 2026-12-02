@@ -16,7 +16,8 @@ is the mechanics. If the code and this file disagree, stop and ask — do not pi
   mounted); the sidebar being gone must not disable a command.
 - `Ctrl+Shift+B` toggles shown ↔ hidden; the command bar's sidebar button does the same and
   shows which state is current. `Alt+B` puts the keyboard in the sidebar and takes it back,
-  opening the sidebar if it is hidden.
+  opening the sidebar if it is hidden. Focus never resizes a sidebar that is already shown:
+  it keeps the width it has, and only a hidden one is reopened at the remembered width.
 - The **find sheet** (`Alt+F`) exists in both states. It must never depend on the sidebar
   being visible or focused.
 

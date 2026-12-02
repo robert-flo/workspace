@@ -331,6 +331,14 @@ export class Sidebar extends Workspace {
       // A claim in flight owns the moment: Alt+B may be opening the panel right
       // now, and the layout has not answered yet.
       const side = find(layout(), "sidebar");
+      // Remember the width the person gave it, once it settles: a hidden column
+      // opens at the latest size, not the one it had at the last hide, and the
+      // bar's show never has to guess. Two equal reads keep a drag from writing
+      // shared state on every pixel.
+      const width = side && !side.hidden ? side.size?.px : null;
+      const settled = typeof width === "number" && width >= 160;
+      if (settled && this.widthSeen === width && shared("sidebar.width") !== width) setShared("sidebar.width", width);
+      this.widthSeen = settled ? width : null;
       if (this.kbd && Date.now() > this.pendingUntil && (!side || side.hidden)) this.leave(cx);
       const asked = shared("sidebar.focus");
       if (asked !== this.focusAt) {

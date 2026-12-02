@@ -37,7 +37,11 @@ function sidebarShown() {
 function showSidebar() {
   const node = find(layout(), "sidebar");
   if (!node) return;
-  if (node.hidden) run("layout.show", { id: "sidebar" });
+  // Already open: keep the width the person gave it. Only a hidden column needs
+  // the remembered width back. Resizing a visible one made Alt+B — and every
+  // command that asks the bar to show the list — snap it to an older size.
+  if (!node.hidden) return;
+  run("layout.show", { id: "sidebar" });
   const saved = shared("sidebar.width") ?? 268;
   run("layout.resize", { id: "sidebar", px: saved < 160 ? 268 : saved });
 }
