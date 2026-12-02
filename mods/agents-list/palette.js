@@ -5,7 +5,7 @@ import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, agents, panes, run, closeOverlay, props, theme, settings, shared, setShared } from "herdr";
 import {
-  Workspace, MARK, wash, marks, keycap, shortcutOf, place,
+  Workspace, MARK, wash, marks, keycap, placeBadge, shortcutOf, place,
   pinnedList, pinnedRepo, removalOf, removingList, folderColor, pinLabel, norm, base,
   tidyPath, spaceColor, worktreeTree, RANK, askGit, listedCheckouts, pictureKey,
   beginPaint, endPaint, frameCache, scoreTerms, termsOf, spaceRecord,
@@ -994,7 +994,8 @@ export class Palette extends Workspace {
       if (r.kind === "space") {
         const s = r.s;
         const removal = this.removalForRow(r);
-        const branch = this.spaceGit(s, this.paneSnap)?.branch ?? s.branch;
+        const git = this.spaceGit(s, this.paneSnap);
+        const branch = git?.branch ?? s.branch;
         // A pin is a place: an unnamed pin reads its folder even when the program
         // in the space reports another folder (the reel pin read `~`). A space
         // the person named keeps that name; any other row is the path it is.
@@ -1004,6 +1005,11 @@ export class Palette extends Workspace {
         // as "reel" instead of the branch it is standing in.
         const shown = this.isWorktree(s) ? this.spaceName(s)
           : pin && !pin.named && !s.named ? pinLabel(pin) : this.spaceName(s);
+        // The place's real name: the repo the row stands in, when the person gave
+        // the space a name of its own ("workspace" in `herdr-app`). A worktree's
+        // row is its branch; the repo is already said by the row it hangs under.
+        const repo = this.isWorktree(s) ? null : (git?.name ?? null);
+        const real = repo && repo.toLowerCase() !== String(shown).toLowerCase() ? repo : null;
         const rowKey = `pal-${r.inPins ? "pin-" : ""}${s.id}`;
         const pinShown = on || this.hoverRow === rowKey;
         return h_flex().id(rowKey).relative().mx(4).pl(10 + (r.depth ?? 0) * 16).pr(10).h(36).rounded(12).gap(9).items_center()
@@ -1054,8 +1060,8 @@ export class Palette extends Workspace {
           .child(this.label(shown, t, 12.5, s.active ? t.foreground : t.muted, s.active))
           .when(s.active, (el) => el.child(div().flex_none().px(5).h(15).rounded(4).bg(wash(t.accent, "18"))
             .text_size(10).font_medium().text_color(t.accent).flex().items_center().child("current")))
-          .when(Boolean(branch) && branch !== shown && !this.isWorktree(s), (el) => el.child(div().flex_none().max_w(130).truncate().px(5).h(17).rounded(4)
-            .bg(wash(t.foreground, "0c")).text_size(10).text_color(wash(t.muted, "cc")).flex().items_center().child(branch)))
+          .when(Boolean(real), (el) => el.child(placeBadge(t, real)))
+          .when(Boolean(branch) && branch !== shown && !this.isWorktree(s), (el) => el.child(placeBadge(t, branch)))
           .when(Boolean(s.machine), (el) => el.child(div().flex_none().max_w(90).truncate().text_size(10).text_color(wash(t.muted, "cc")).child(s.machine)))
           .when(Boolean(removal), (el) => el.child(div().flex_1()).child(removalTag(t, removal)))
           .child(marker(pinShown && !removal && !this.isWorktree(s)

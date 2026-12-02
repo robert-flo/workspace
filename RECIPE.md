@@ -125,9 +125,12 @@ the third is this mod's drawing.
 space urgency, every space listed (the ones no agent runs in too), a worktree
 space under its checkout, and its agents nested under it. The rows are drawn the
 way Herdr's own spaces list draws them: an 18 px avatar with the space's initial
-in its colour (a branch icon for a worktree), the name as given, and the repo or
-branch plus `↑ahead`/`↓behind` on the right only where they are unusual, in fixed
-slots so a branch coming and going never moves the counts. A worktree, an
+in its colour (a branch icon for a worktree), the name as given, and right after
+it, only where it is unusual, one quiet badge in the find sheet's style: the
+branch, or the real folder name when the person named the space something else,
+with `↑ahead`/`↓behind` in fixed slots at the row's end so a branch coming and going
+never moves the counts. The name keeps its room up to 120 px; the badge gives way
+and truncates inside its pill. A worktree, an
 unopened checkout and a nested agent are marked with the same quiet `↳` as the
 find sheet, one glyph in front of the icon instead of a ladder of hairlines; the space in use wears a 2 px accent spine and an
 accent ring on its avatar, and a pinned row carries its state dot beside its name
@@ -287,7 +290,9 @@ and offers to make one.
   gone keeps its line), then every space, with worktrees nested under their space
   and agents under theirs behind a `↳`. The active space wears a `current` badge
   wherever it appears; in the Pinned section a row also carries its state dot,
-  since that section is not named after a state.
+  since that section is not named after a state. A space the person named
+  something other than its folder shows the real folder name in the same quiet
+  badge, beside the branch's.
 - The header is a live summary: how many spaces, then one clickable chip per
   state that has something in it (`2 need you`, `1 working`). A chip is also the
   filter it names, so the fastest way to the blocked work is one click and Enter.

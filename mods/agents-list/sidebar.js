@@ -12,7 +12,7 @@ import {
   beginPaint, endPaint, frameCache, spaceRecord, pinSpace, persistWorkspace, spaceRead, inside,
   checkoutRecordOf, groupKeyOf, worktreeSiblings, movePathWithin, machineIndexOf,
   orderedPaths, orderedPlaces, ribbonPins, agentFolders, dedupeSessions, SEP, programTile,
-  shortcutOf
+  placeBadge, shortcutOf
 } from "./workspace-engine.js";
 
 // Close a space once. A deleted folder and a removed checkout are noticed by
@@ -910,33 +910,30 @@ export class Sidebar extends Workspace {
     return changed;
   }
 
-  // Only what's unusual, after the name: "herdr · spike ↑2 ↓1". The repo or the
-  // branch goes when the name already says it, and master/main go: nearly every
-  // space is on one. Same rule as the default spaces list.
-  gitTail(g, tree, name, t) {
-    const raw = g.branch ?? "detached";
+  // The tag and the counts sit right after the name: the branch when the branch is
+  // worth saying (not the name's own, not master/main, which nearly every space is
+  // on), else the repo when the person named the space something other than its
+  // folder. One badge, never two — a 268 px row cannot hold more without pushing the
+  // name aside — and a place reads the same way in both lists.
+  gitTag(g, tree, name) {
+    const raw = g?.branch ?? "detached";
     const same = (a) => a.toLowerCase() === name.toLowerCase();
     const branch = same(raw) || raw === "master" || raw === "main" ? "" : raw;
-    const repo = tree || same(g.name) ? "" : g.name;
-    // The counts keep a width of their own, so a branch coming and going never
-    // moves them and they line up down the list.
+    const repo = tree || same(g?.name ?? "") ? "" : g?.name;
+    return branch || repo || null;
+  }
+
+  // Only the counts take the row's slack: a branch coming and going never moves
+  // them, so they line up down the list, in front of the fold and the pin.
+  gitTail(g, t) {
     const count = (n, glyph, tone) => div().w(20).flex_none().text_right().text_size(10)
       .font_medium().text_color(tone).child(`${glyph}${n}`);
-    // One tail, as the app's own spaces list draws it: "herdr \u00b7 spike \u21912 \u21931".
-    // It grows from its text's width (`flex_auto`, not `flex_1`, whose zero basis
-    // made the tail a zero-width box that painted its contents over the name) and
-    // keeps a floor, so the name and the tail give way in proportion instead of one
-    // of them disappearing. A boxed per-word chip could not: beside the counts, the
-    // fold and the pin, the chip and the name cannot both fit.
-    const where = [repo, branch].filter(Boolean).join(" \u00b7 ");
     return h_flex()
       .flex_auto()
-      .min_w(where ? 48 : 0)
+      .min_w(0)
       .gap(4)
       .justify_end()
       .items_center()
-      .when(Boolean(where), (el) => el.child(div().min_w(0).truncate().text_size(10)
-        .text_color(t.dim).child(where)))
       .when(g.ahead > 0, (el) => el.child(count(g.ahead, "\u2191", t.ansi2)))
       .when(g.behind > 0, (el) => el.child(count(g.behind, "\u2193", t.ansi1)));
   }
@@ -2794,14 +2791,23 @@ const when = this.since(a);
               .bg(s.status === "working" ? t.accent : (t[s.status] ?? t.dim))
               .border(1).border_color(t.chrome)
               .tooltip(s.status === "blocked" ? "Needs you" : s.status === "done" ? "Done" : "Working")))))
-          .child(div().flex_shrink(1).min_w(30).truncate().text_size(12)
+          // The name comes first and keeps its room up to 120 px; the badge gives
+          // way, so a tag never truncates the place it belongs to.
+          .child(div().flex_none().max_w(120).truncate().text_size(12)
             .when(s.active, (el) => el.font_medium())
             .text_color(s.active ? t.foreground : wash(t.foreground, "e6")).child(label))
-          // The tail takes the row's slack, so the fold and the pin sit at the
-          // end. A place without git yet (a new space, a folder outside a repo)
-          // has no tail: the spacer does that job, or the pin lands mid-row.
-          // A removal takes the tail's place: the row is saying what is happening.
-          .when(!removal, (el) => el.child(g ? this.gitTail(g, tree, label, t) : div().flex_1()))
+          // The tag sits right against the name, so the row reads as one line:
+          // "workspace [herdr-app]". It shrinks like a label, never pushing the
+          // name out or leaving the row.
+          .when(!removal && Boolean(g), (el) => {
+            const tag = this.gitTag(g, tree, label);
+            return el.when(Boolean(tag), (row) => row.child(placeBadge(t, tag).flex_shrink_1().min_w(0)));
+          })
+          // The tail takes the row's slack, so the fold and the pin sit at the end.
+          // A place without git yet (a new space, a folder outside a repo) has no
+          // tail: the spacer does that job, or the pin lands mid-row. A removal
+          // takes the tail's place: the row is saying what is happening.
+          .when(!removal, (el) => el.child(g ? this.gitTail(g, t) : div().flex_1()))
           .when(Boolean(removal), (el) => el.child(div().flex_1()).child(removalTag(t, removal)))
           .when(hidden > 0, (el) => el.child(countPill(t, hidden, topTone)))
           .child(div().size(18).flex_none().flex().items_center().justify_center()

@@ -96,7 +96,7 @@ check("the sheet header reads that count",
 // A place without git gets a spacer where the tail would be; without it the pin
 // is the last child but there is no slack, so it lands mid-row.
 check("a row with no git tail still takes the slack before its trailing controls",
-  /\.child\(g \? this\.gitTail\(g, tree, label, t\) : div\(\)\.flex_1\(\)\)/.test(sidebar),
+  /\.child\(g \? this\.gitTail\(g, t\) : div\(\)\.flex_1\(\)\)/.test(sidebar),
   "spaceRow: replace the gitTail-only child with a g-or-spacer child");
 check("the pin is drawn after the tail and the fold control",
   sidebar.indexOf("child(this.gitTail") < sidebar.indexOf("id(`spin-${s.id}`)")

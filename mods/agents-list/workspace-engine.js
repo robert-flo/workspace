@@ -79,6 +79,15 @@ export const keycap = (t, label, tone = t.muted) => div().flex_none().h(18).px(5
   .bg(wash(t.foreground, "10")).border(1).border_color(wash(t.foreground, "1c"))
   .text_size(9.5).font_medium().text_color(tone).flex().items_center().child(label);
 
+// A place's tag — its branch, or the real folder name — in a quiet pill, so it
+// reads as a badge and not as one more piece of grey text. The find sheet drew it
+// first; the sidebar wears the same badge, and `max` keeps it inside a narrow
+// row. The text truncates inside the pill, so a long tag keeps its padding and
+// its rounded ends instead of being cut off against them.
+export const placeBadge = (t, tag, max = 130) => div().flex_none().max_w(max).px(5).h(17).rounded(4)
+  .bg(wash(t.foreground, "0c")).flex().items_center()
+  .child(div().min_w(0).truncate().text_size(10).text_color(wash(t.muted, "cc")).child(tag));
+
 // The query, drawn where it lands. A match keeps the row's colour and takes the
 // weight; the rest steps back. Only on a short label: a long one is truncated,
 // and pieces cannot ellipsize as one line.

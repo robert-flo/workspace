@@ -244,7 +244,12 @@ herdr-app check mods/worktrees
   or agent — the button stops both the press and the matching release.
 - The New space row shows its bound key as plain dim text on hover/focus, not a permanent
   keycap. Both views read the same keymap for that hint.
-- Counts use one pill in both views. The **focused agent** is the filled row, in both list
+- Counts use one pill in both views. A space is tagged with the find sheet's quiet
+  badge, never grey leftover text: the branch when the branch says something the name
+  does not; the real folder name when the person named the space something else. The
+  tag sits right against the name, never floating at the row's end. The sidebar shows
+  one (the branch, else the folder); the sheet has room for the folder and the branch
+  together. The **focused agent** is the filled row, in both list
   styles and in the find sheet: clicking an agent highlights the agent, not just its space
   or worktree. The sheet's left spine belongs to the active space/worktree, never to the
   keyboard-selected row.
