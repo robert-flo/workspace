@@ -38,7 +38,7 @@ the keyboard is on.
 
 ## The sidebar
 
-The upgraded sidebar: `AGENTS` above `TERMINALS` in one 223 px column — drag
+The upgraded sidebar: `AGENTS` above `TERMINALS` in one 268 px column — drag
 its edge between 44 and 480 px.
 
 - **Agents, by what they need.** Groups run Needs you → Done → Working → Idle,

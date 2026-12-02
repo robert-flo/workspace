@@ -7,7 +7,7 @@ is the mechanics. If the code and this file disagree, stop and ask — do not pi
 ## 1. The window
 
 - It is **one layout** (`layouts/workspace.json`). The sidebar has **two states**: shown
-  at the width it remembers (223 px by default), or hidden. There is no compact rail.
+  at the width it remembers (268 px by default), or hidden. There is no compact rail.
   Switching states must never restart a mod, reset a list, or lose a selection.
 - **shown** — the sidebar plus the 40 px command bar. It is not resizable; its width comes
   from `shared("sidebar.width")`. A remembered width below 160 px is ignored when showing,

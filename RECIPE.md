@@ -16,7 +16,7 @@ hidden — there is no compact rail.
 
 Left to right:
 
-**The sidebar**, 223 px wide, `chrome` background, no divider of its own (the
+**The sidebar**, 268 px wide, `chrome` background, no divider of its own (the
 window edge is its edge), not resizable by its edge — it collapses instead.
 
 - **`AGENTS`** (top, 2.15 weight, min 90 px): a 40 px header — 6 px above the
@@ -252,7 +252,7 @@ and offers to make one.
   stop the press). `Ctrl+Shift+B` toggles the sidebar from the bar and from the
   terminal, whatever state it is in.
 - The sidebar never folds to a rail. A hidden sidebar opens at `shared("sidebar.width")`;
-  a remembered width below 160 px is treated as 223. The footer keeps its machine
+  a remembered width below 160 px is treated as 268. The footer keeps its machine
   name and both controls at every width.
 
 **In the panes**
@@ -370,7 +370,7 @@ The layout, `layouts/workspace.json` (a clone of Herdr's `main`, 0.1.14):
 row root                     background canvas · theme {light,dark: omarchy}
                              terminal_padding [16,14] · titlebar none
                              traffic_lights [12,16]
-├─ column sidebar            223 px · min 160 · max 480 · background chrome ·
+├─ column sidebar            268 px · min 160 · max 480 · background chrome ·
 │  │                         resizable false
 │  └─ block agents          mod agents-list · props {sidebar:true} · min 90
 │  └─ block sidebar-footer   mod footer · 32 px · window_drag
@@ -561,7 +561,7 @@ so read the file, never a copy of its hex values.
 - A terminal running `ls` keeps its terminal icon (no purple flash); an agent
   keeps its program's mark.
 - `Ctrl+Shift+B` hides the sidebar and shows it again at its remembered width;
-  an old width below 160 px falls back to 223. No edge tab, no rail, no drag.
+  an old width below 160 px falls back to 268. No edge tab, no rail, no drag.
 - Right-clicking the sidebar opens the two-row menu with `Ctrl+Shift+M` and
   `Ctrl+Shift+B` beside the rows; right-clicking a terminal row opens Herdr's
   pane menu aimed at that row's pane.

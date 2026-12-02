@@ -101,12 +101,12 @@ function toggleSidebar() {
   const sidebar = find(layout(), "sidebar");
   if (!sidebar) return;
   if (sidebar.hidden) {
-    const saved = shared("sidebar.width") ?? 223;
+    const saved = shared("sidebar.width") ?? 268;
     run("layout.show", { id: "sidebar" });
-    run("layout.resize", { id: "sidebar", px: saved < 160 ? 223 : saved });
+    run("layout.resize", { id: "sidebar", px: saved < 160 ? 268 : saved });
     return;
   }
-  setShared("sidebar.width", sidebar.size?.px ?? 223);
+  setShared("sidebar.width", sidebar.size?.px ?? 268);
   run("layout.hide", { id: "sidebar" });
 }
 
@@ -926,8 +926,8 @@ export class Sidebar extends Workspace {
     // It grows from its text's width (`flex_auto`, not `flex_1`, whose zero basis
     // made the tail a zero-width box that painted its contents over the name) and
     // keeps a floor, so the name and the tail give way in proportion instead of one
-    // of them disappearing. A boxed per-word chip could not: at 223 px the chip and
-    // the name cannot both fit beside the counts, the fold and the pin.
+    // of them disappearing. A boxed per-word chip could not: beside the counts, the
+    // fold and the pin, the chip and the name cannot both fit.
     const where = [repo, branch].filter(Boolean).join(" \u00b7 ");
     return h_flex()
       .flex_auto()
@@ -1261,7 +1261,7 @@ export class Sidebar extends Workspace {
     const was = focused()?.terminal;
     if (was) this.returnTerminal = was;
     const saved = shared("sidebar.width");
-    const wide = typeof saved === "number" && saved >= 160 ? saved : 223;
+    const wide = typeof saved === "number" && saved >= 160 ? saved : 268;
     if (node.hidden) {
       run("layout.show", { id: "sidebar" });
       run("layout.resize", { id: "sidebar", px: wide });
