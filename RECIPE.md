@@ -126,8 +126,9 @@ space urgency, every space listed (the ones no agent runs in too), a worktree
 space under its checkout, and its agents nested under it. The rows are drawn the
 way Herdr's own spaces list draws them: an 18 px avatar with the space's initial
 in its colour (a branch icon for a worktree), the name as given, and right after
-it, only where it is unusual, one quiet badge in the find sheet's style: the
-branch, or the real folder name when the person named the space something else,
+it, only where it is unusual, one quiet badge in the find sheet's style — the
+branch with its branch mark, or the real folder name with a folder mark when the
+person named the space something else —
 with `↑ahead`/`↓behind` in fixed slots at the row's end so a branch coming and going
 never moves the counts. The name keeps its room up to 120 px; the badge gives way
 and truncates inside its pill. A worktree, an

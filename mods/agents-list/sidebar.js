@@ -920,7 +920,8 @@ export class Sidebar extends Workspace {
     const same = (a) => a.toLowerCase() === name.toLowerCase();
     const branch = same(raw) || raw === "master" || raw === "main" ? "" : raw;
     const repo = tree || same(g?.name ?? "") ? "" : g?.name;
-    return branch || repo || null;
+    if (branch) return { text: branch, kind: "branch" };
+    return repo ? { text: repo, kind: "repo" } : null;
   }
 
   // Only the counts take the row's slack: a branch coming and going never moves
@@ -2801,7 +2802,7 @@ const when = this.since(a);
           // name out or leaving the row.
           .when(!removal && Boolean(g), (el) => {
             const tag = this.gitTag(g, tree, label);
-            return el.when(Boolean(tag), (row) => row.child(placeBadge(t, tag).flex_shrink_1().min_w(0)));
+            return el.when(Boolean(tag), (row) => row.child(placeBadge(t, tag.text, tag.kind).flex_shrink_1().min_w(0)));
           })
           // The tail takes the row's slack, so the fold and the pin sit at the end.
           // A place without git yet (a new space, a folder outside a repo) has no

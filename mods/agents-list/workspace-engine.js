@@ -79,13 +79,16 @@ export const keycap = (t, label, tone = t.muted) => div().flex_none().h(18).px(5
   .bg(wash(t.foreground, "10")).border(1).border_color(wash(t.foreground, "1c"))
   .text_size(9.5).font_medium().text_color(tone).flex().items_center().child(label);
 
-// A place's tag — its branch, or the real folder name — in a quiet pill, so it
-// reads as a badge and not as one more piece of grey text. The find sheet drew it
-// first; the sidebar wears the same badge, and `max` keeps it inside a narrow
-// row. The text truncates inside the pill, so a long tag keeps its padding and
-// its rounded ends instead of being cut off against them.
-export const placeBadge = (t, tag, max = 130) => div().flex_none().max_w(max).px(5).h(17).rounded(4)
-  .bg(wash(t.foreground, "0c")).flex().items_center()
+// A place's tag in a quiet pill, so it reads as a badge and not as one more piece
+// of grey text, with the mark that says what it is: the branch mark for a branch,
+// a folder for the real folder name. The find sheet drew it first; the sidebar
+// wears the same badge, and `max` keeps it inside a narrow row. The text truncates
+// inside the pill, so a long tag keeps its padding and its rounded ends instead of
+// being cut off against them.
+export const placeBadge = (t, tag, kind = null, max = 130) => div().flex_none().max_w(max).pl(4).pr(5).h(17).rounded(4)
+  .bg(wash(t.foreground, "0c")).flex().items_center().gap(3)
+  .when(kind === "branch", (el) => el.child(svg("mods/workspace-chrome/branch.svg").size(10).flex_none().text_color(t.muted)))
+  .when(kind === "repo", (el) => el.child(svg("mods/workspace-chrome/folder.svg").size(10).flex_none().text_color(t.muted)))
   .child(div().min_w(0).truncate().text_size(10).text_color(wash(t.muted, "cc")).child(tag));
 
 // The query, drawn where it lands. A match keeps the row's colour and takes the

@@ -246,7 +246,9 @@ herdr-app check mods/worktrees
   keycap. Both views read the same keymap for that hint.
 - Counts use one pill in both views. A space is tagged with the find sheet's quiet
   badge, never grey leftover text: the branch when the branch says something the name
-  does not; the real folder name when the person named the space something else. The
+  does not; the real folder name when the person named the space something else. Each
+  carries its own mark (a branch, a folder), so a tag never reads as part of the name
+  and the two can sit side by side in the sheet. The
   tag sits right against the name, never floating at the row's end. The sidebar shows
   one (the branch, else the folder); the sheet has room for the folder and the branch
   together. The **focused agent** is the filled row, in both list
