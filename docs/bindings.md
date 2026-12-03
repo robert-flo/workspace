@@ -76,7 +76,7 @@ the sidebar is shown or hidden.
 
 | Key | Action |
 | --- | --- |
-| `ctrl-j` / `ctrl-k` | Move to the pane below or above — or walk the search sheet or the sidebar while it has the keyboard |
+| `ctrl-j` / `ctrl-k` | Move to the pane below or above — or walk the search sheet or the sidebar while it has the keyboard. In a terminal the key goes to the program instead |
 | `ctrl-shift-b` | Toggle the sidebar: shown at its last width, or hidden |
 | `ctrl-shift-m` | Move the sidebar to the other side |
 | `ctrl-shift-d` | Make a worktree in the active space's repo |
@@ -102,6 +102,7 @@ the sidebar is shown or hidden.
 | `ctrl-left` | Back one word |
 | `ctrl-right` | Forward one word |
 | `ctrl-backspace` | Delete the word behind the caret |
+| `ctrl-j` / `ctrl-k` | Go to the program, not the app's pane walk: Neovim's `C-j` / `C-k` |
 | `ctrl-q` | Send Ctrl+Q to the program |
 
 ## The sidebar, with its keyboard
@@ -266,6 +267,8 @@ your other sections and merges this layout's. The three sections are `global`,
     "ctrl-backspace": "send:\u0017",
     "ctrl-left": "send:\u001bb",
     "ctrl-right": "send:\u001bf",
+    "ctrl-j": "terminal",
+    "ctrl-k": "terminal",
     "ctrl-shift-c": "terminal.copy",
     "ctrl-shift-v": "terminal.paste",
     "ctrl-shift-f": "terminal.search",
