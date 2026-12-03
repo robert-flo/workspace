@@ -1865,8 +1865,8 @@ export class Sidebar extends Workspace {
       // A sub-agent sits one step in from the agent row that drew it. Under a
       // worktree's agent that row is already two steps in (nest 2), so the old
       // fixed 40 px put the child left of its parent and outside the gutter.
-      .pl(nest > 0 ? 11 + nest * 29 : 40)
-      .pr(7)
+      .pl(nest > 0 ? 9 + nest * 18 : 30)
+      .pr(4)
       .rounded(7)
       .h(28)
       .flex_none()
@@ -1877,7 +1877,7 @@ export class Sidebar extends Workspace {
       .hover((s) => s.bg(wash(t.foreground, "0b")))
       .on_click(() => this.focusAgent(k))
       .child(this.childMark(t))
-      .child(div().mr(8).child(programTile(t, k.program, 18, 11.5).when(on, (el) => el.border_color(wash(t.accent, "70")))))
+      .child(div().mr(5).child(programTile(t, k.program, 18, 11.5).when(on, (el) => el.border_color(wash(t.accent, "70")))))
       .child(div().flex_1().min_w(0).truncate().text_color(t.foreground)
         .when(on, (el) => el.font_medium())
         .child(k.name || k.template || k.program?.name || k.address))
@@ -2102,13 +2102,13 @@ const when = this.since(a);
         .id(`ag-${a.address}`)
         .relative()
         .mx(2)
-        .pl(6 + nest * 29)
-        .pr(6)
+        .pl(4 + nest * 18)
+        .pr(4)
         .h(28)
         .flex_none()
         .rounded(7)
         .items_center()
-        .gap(7)
+        .gap(5)
         .overflow_hidden()
         .cursor_pointer()
         .when(a.focused, (el) => el.bg(t.selected))
@@ -2123,7 +2123,7 @@ const when = this.since(a);
             this.helperTouched.add(a.address);
             this.folded.has(a.address) ? this.folded.delete(a.address) : this.folded.add(a.address);
             cx.notify();
-          })).child(programTile(t, a.program, 20, 13).when(a.focused, (el) => el.border_color(wash(t.accent, "70")))))
+          })).child(programTile(t, a.program, 18, 12.5).when(a.focused, (el) => el.border_color(wash(t.accent, "70")))))
         .child(h_flex().flex_1().min_w(0).gap(5).items_center()
           .child(div().flex_1().min_w(0).max_w(full && more ? 150 : 200).truncate().text_size(13)
             .when(a.focused, (el) => el.font_medium())
@@ -2134,7 +2134,7 @@ const when = this.since(a);
         .when(subs.length > 0, el => el.child(fold(a, subs)))
         // A pin belongs to a space: an agent's pin is in its right-click menu,
         // not on the row. The slot keeps the age, so widths do not move.
-        .child(div().w(26).flex_none().flex().items_center().justify_end()
+        .child(div().w(22).flex_none().flex().items_center().justify_end()
           .when(Boolean(when), (el) => el.child(div().flex_none().text_size(10).text_color(wash(t.muted, "cc")).child(duration(now - when)))))
         .child(this.status(t, a));
     };
@@ -2349,11 +2349,11 @@ const when = this.since(a);
           .id(id)
           .relative()
           .mx(2)
-          .pl(tree ? 26 : 7)
+          .pl(tree ? 22 : 7)
           .pr(3)
           .h(tree ? 28 : 30)
           .flex_none()
-          .gap(6)
+          .gap(5)
           .items_center()
           .rounded(7)
           .overflow_hidden()
@@ -2455,9 +2455,8 @@ const when = this.since(a);
           // The one the window shows: a spine down its edge, the way the app
           // marks the pane you are in, and a name that steps forward.
           .when(s.active, (el) => el.child(div().absolute().left(0).top(6).bottom(6).w(2).rounded(1).bg(t.accent)))
-          // A worktree runs under its checkout on a hairline, so the two levels
-          // read as one tree rather than as two indents.
-          .when(tree, (el) => el.child(this.childMark(t)))
+          // The branch mark is the tree mark for a worktree row: one glyph in
+          // the gutter, not a glyph and an indent before the name.
           .when(tree, (el) => el.child(svg("mods/icons/branch.svg").size(12).flex_none().text_color(t.dim)))
           .when(linked, (el) => el.child(svg("mods/icons/branch.svg").size(13).flex_none().text_color(t.muted)))
           .when(!tree && !linked, (el) => el.child(
@@ -2508,10 +2507,10 @@ const when = this.since(a);
           // both buttons are only painted while the pointer or the keyboard is
           // on the row. The pin rides over the row's end instead of holding
           // space no one is using.
-          .when(foldable, (el) => el.child(div().size(18).flex_none().flex().items_center().justify_center()
+          .when(foldable, (el) => el.child(div().size(16).flex_none().flex().items_center().justify_center()
             .when(hovered, (slot) => slot.child(div()
             .id(`sfold-${s.id}`)
-            .size(18)
+            .size(16)
             .flex_none()
             .flex()
             .items_center()
@@ -2531,7 +2530,7 @@ const when = this.since(a);
           // A pin belongs to a space: a worktree is a checkout drawn under its
           // repo, not a place of its own to keep.
           .when(!tree && !linked && hovered, (el) => el.child(div()
-            .absolute().top(0).bottom(0).right(foldable ? 24 : 3)
+            .absolute().top(0).bottom(0).right(foldable ? 22 : 3)
             .flex().items_center().rounded(5).bg(rowBg).child(div()
             .id(`spin-${s.id}`)
             .size(18)
@@ -2557,11 +2556,11 @@ const when = this.since(a);
           .id(`ck-${s.machine ?? ""}-${c.path}`)
           .relative()
           .mx(2)
-          .pl(26)
-          .pr(5)
+          .pl(22)
+          .pr(4)
           .h(28)
           .flex_none()
-          .gap(7)
+          .gap(5)
           .items_center()
           .rounded(7)
           .overflow_hidden()
@@ -2572,7 +2571,6 @@ const when = this.since(a);
           .tooltip(removal?.status === "failed" ? removal.error : `${c.path} · click to open it as a space`)
           .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); this.checkoutMenu(c.path, s.machine); })
           .on_click(() => { if (removal?.status === "removing") return; this.openCheckout({ path: c.path, on: s.machine ?? null, c }); })
-          .child(this.childMark(t))
           .child(svg("mods/icons/branch.svg").size(12).flex_none().text_color(t.muted))
           .child(div().flex_shrink(1).min_w(30).max_w(150).truncate().text_size(12).text_color(wash(t.foreground, "e6")).child(c.branch ?? base(c.path)))
           .when(!removal, (el) => el.child(div().flex_1()))
