@@ -3,7 +3,7 @@
 A [Herdr](https://herdr.dev) window with no tab bar, driven entirely from the
 keyboard: every action has a key, from anywhere in the window.
 
-![Herdr Workspace](preview.png?v=3)
+![Herdr Workspace](preview.png?v=4)
 
 ## The search sheet — `Alt+F`
 
