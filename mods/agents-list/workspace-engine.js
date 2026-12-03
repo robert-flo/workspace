@@ -1773,10 +1773,20 @@ export class Workspace extends View {
   // view answers this from its own git read; the default is `s.name`.
   worktreeName(_s) { return null; }
 
-  // What a row is called. A worktree is named by its checkout, never by where its
-  // shell happens to be, so cd-ing out of it cannot rename the row.
+  // What a place is called — the one rule for both views and the command bar.
+  //
+  // A pin is a place: its name is the one it was pinned with (`pinLabel`: the
+  // pin's own name, else the folder it names), so a shell that `cd`s into a
+  // subfolder never renames the row. A rename made after pinning is newer than
+  // the pin and wins. An unpinned space is only a spot to work: Herdr names it
+  // after its first terminal's live folder, so it follows the person. A
+  // worktree is named by its checkout, never by where its shell happens to be.
   spaceName(s) {
-    return this.worktreeName(s) ?? s?.name ?? "";
+    const checkout = this.worktreeName(s);
+    if (checkout) return checkout;
+    const pin = this.spacePin(s);
+    if (pin) return s?.named ? (s.name ?? "") : pinLabel(pin);
+    return s?.name ?? "";
   }
 
   // The top of a space's family: a worktree's repo, else the space itself. The

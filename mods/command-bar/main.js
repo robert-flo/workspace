@@ -54,6 +54,23 @@ function toggleSidebar() {
   run("layout.hide", { id: "sidebar" });
 }
 
+// A place's name is the workspace-engine's rule; a mod cannot import another
+// mod, so the bar reads the same pin list. A pinned place keeps the name it was
+// pinned with — the pin's own name, else the folder it names — so a `cd` into a
+// subfolder never renames it. An unpinned space is where its shell is: Herdr
+// names it after the first terminal's live folder, so the app's own name is the
+// one to show.
+function placeName(space) {
+  if (!space?.id) return space?.name ?? null;
+  const pins = shared("spaces.pinned");
+  const pin = Array.isArray(pins) ? pins.find((p) => p?.id === space.id) : null;
+  if (!pin) return space.name ?? null;
+  if (space.named) return space.name ?? null;
+  const folder = String(pin.folder ?? "").replace(/\/+$/, "").split("/").pop() ?? "";
+  const label = pin.named && pin.name ? pin.name : folder;
+  return label || space.name || null;
+}
+
 // Keys that belong to the sidebar but must keep working while its block is
 // hidden. Herdr delivers `<mod>.<command>` to shown copies only, and this bar
 // is the copy that stays mounted, so the layout binds these to `command-bar.*`
@@ -251,11 +268,13 @@ export default class CommandBar extends View {
     const t = theme();
     const shown = sidebarShown();
     const here = spaces().find((s) => s.active);
+    // The bar says where you are, by the same name the sidebar's row carries.
+    const hereName = placeName(here);
     // The sidebar keeps each place's avatar colour by space id; use the same one
     // so the bar's tile is the space's icon, not the app's.
     const rawFill = here?.name === "~" ? null : (shared("space.colors") ?? {})[here?.id] ?? FALLBACK;
     const fill = !rawFill ? t.dim : rawFill.startsWith("#") ? rawFill : MARK[rawFill] ?? t[rawFill] ?? t.accent;
-    const initial = [...(here?.name ?? "")][0]?.toUpperCase() ?? "?";
+    const initial = [...(hereName ?? "")][0]?.toUpperCase() ?? "?";
     const panel = find(layout(), "panel"), body = find(layout(), "panel-body");
     const enabled = shared("workspace.panels") ?? ["files", "changes"];
     this.syncPanel(here, panel, body, enabled);
@@ -310,7 +329,7 @@ export default class CommandBar extends View {
               .text_color("#ffffff")
               .child(initial)
           )
-          .child(div().max_w(180).truncate().font_medium().text_color(t.foreground).child(here?.name ?? "Workspace"))
+          .child(div().max_w(180).truncate().font_medium().text_color(t.foreground).child(hereName ?? "Workspace"))
       )
 
       // The one way in: the same sheet Alt+F opens.

@@ -192,6 +192,15 @@ only terminal in the space, a shell opens there first, and the dialog says so.
 A dialog opened from the sidebar hands the keyboard back to the list when it
 closes, so a removal never drops the person into the terminal behind it.
 
+**A pin fixes the name; a space without one follows its shell.** A pinned row reads the name
+it was pinned with — the pin's own name, else the folder it names — so pinning `laravel` and
+then `cd go-framework` inside it still reads `laravel`, and the command bar at the top says
+the same thing. An unpinned space is only a place its shell is in, so it follows: `cd` into
+a subfolder and Herdr names it after that folder. A worktree is always named by its
+checkout's branch, pinned or not. The find sheet searches the name it draws, so typing what a
+row says finds it; when a pinned place's shell has moved on, the folder it moved into is the
+quiet tag beside the name, never a second name.
+
 The sidebar's keys are the search sheet's own, so one map works in both places:
 `Ctrl+J`/`Ctrl+K` walk the rows (Up/Down too), `Enter` goes there, `Ctrl+D`
 closes the space / stops the agent / removes the worktree, `Ctrl+P` pins,

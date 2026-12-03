@@ -2284,15 +2284,12 @@ const when = this.since(a);
     const removed = this.removedWorktrees(spaceList, paneList);
     this.removedNow = removed;
     const pinsNow = this.shownPins(spaceList, paneList);
-    // A pinned row names the place, never the program's report of where it is:
-    // an agent at `~` made the reel pin read `~` and open home. A space the person
-    // named keeps its own name, so renames still show.
-    const pinOfSpace = (s) => pinsNow.find(({ s: live }) => live?.id === s?.id)?.p ?? null;
-    const placeName = (s, sect) => {
-      if (!/pinned$/.test(String(sect)) || this.isWorktree(s)) return this.spaceName(s);
-      const p = pinOfSpace(s);
-      return p && !p.named && !s?.named ? pinLabel(p) : this.spaceName(s);
-    };
+    // A place's name is the engine's one rule: a pinned place keeps the name it
+    // was pinned with across a `cd` into a subfolder, an unpinned space follows
+    // where its shell is, and a worktree is its checkout. The section a row is
+    // drawn in decides nothing about its name — the same place reads the same in
+    // both views, in a search, and in the command bar.
+    const placeName = (s) => this.spaceName(s);
     // One layout read for the width and the header. `layout()` copies the
     // whole tree, and this frame used to ask for it twice.
     const sort = sortOf();

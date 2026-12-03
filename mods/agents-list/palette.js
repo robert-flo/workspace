@@ -996,15 +996,11 @@ export class Palette extends Workspace {
         const removal = this.removalForRow(r);
         const git = this.spaceGit(s, this.paneSnap);
         const branch = git?.branch ?? s.branch;
-        // A pin is a place: an unnamed pin reads its folder even when the program
-        // in the space reports another folder (the reel pin read `~`). A space
-        // the person named keeps that name; any other row is the path it is.
-        const pin = r.inPins ? this.spacePin(s) : null;
-        // A worktree is the checkout, not the repo's place: the pin that holds it
-        // names the repo, so borrowing that label would draw the agent's worktree
-        // as "reel" instead of the branch it is standing in.
-        const shown = this.isWorktree(s) ? this.spaceName(s)
-          : pin && !pin.named && !s.named ? pinLabel(pin) : this.spaceName(s);
+        // A place's name is the engine's one rule, whatever section or search
+        // drew the row: a pin keeps the name it was pinned with (an unnamed one
+        // reads its folder, even when the program in the space reports another),
+        // and a space the person named keeps that name.
+        const shown = this.spaceName(s);
         // The place's real name: the repo the row stands in, when the person gave
         // the space a name of its own ("workspace" in `herdr-app`). A worktree's
         // row is its branch; the repo is already said by the row it hangs under.

@@ -143,18 +143,20 @@ check("opening a checkout nobody stands in finds no space",
 check("the sheet keeps a pinned repo whose live space is a worktree",
   /else if \(this\.isWorktree\(s\)\) \{[\s\S]{0,420}out\.push\(\{ kind: "pin"/.test(palette));
 
-// Both views read the name from the checkout, not from Herdr's live name — and
-// a pinned row from the pin's place, through the same helper.
+// Both views read the name from one engine rule: the checkout for a worktree,
+// the pin's place for a pinned space, Herdr's live name only where nobody holds
+// the place. No view may carry its own copy of that condition.
 check("the sidebar names a row through the shared rule",
   /const label = placeName\(s, sect\);/.test(sidebar)
   && /\.child\(label\)/.test(sidebar)
-  && /const placeName = \(s, sect\) =>/.test(sidebar));
+  && /const placeName = \(s\) => this\.spaceName\(s\);/.test(sidebar));
 check("the sheet names a row through the shared rule",
-  /const shown = this\.isWorktree\(s\) \? this\.spaceName\(s\)\s*: pin && !pin\.named && !s\.named \? pinLabel\(pin\) : this\.spaceName\(s\);/.test(palette)
+  /const shown = this\.spaceName\(s\);/.test(palette)
   && /this\.label\(shown/.test(palette) && /this\.avatar\(t, s, Boolean\(r\.inPins\), shown\)/.test(palette));
 check("both views name a worktree after its branch, not its repo's pin",
-  /isWorktree\(s\)\) return this\.spaceName\(s\);/.test(sidebar)
-  && /const shown = this\.isWorktree\(s\) \? this\.spaceName\(s\)/.test(palette));
+  /spaceName\(s\) \{[\s\S]{0,240}this\.worktreeName\(s\)/.test(core)
+  && !/pin && !pin\.named && !s\.named/.test(palette)
+  && !/isWorktree\(s\)\) return this\.spaceName\(s\);/.test(sidebar));
 check("the sidebar answers with the checkout's branch",
   /worktreeName\(s\) \{[\s\S]{0,260}return c\?\.branch/.test(sidebar));
 check("the sheet answers with the checkout's branch",

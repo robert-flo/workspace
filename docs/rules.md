@@ -57,6 +57,16 @@ Terminology used in this file:
   a second kind of space.
 - `Ctrl+P` toggles a pin on the row under the keyboard (both views). Pinned places sit in
   their own block **first**, in their own order, above the rest.
+- **A pin fixes the place's name.** A pinned row keeps the name it was pinned with — the
+  pin's own name, else the folder it names — wherever its shell `cd`s afterwards: pinned in
+  `laravel`, gone into `laravel/go-framework`, it still reads `laravel`. An **unpinned**
+  space is only a spot to work, so it follows where its shell is (Herdr's live name). A
+  rename made after pinning is newer than the pin and wins.
+- **One rule, every view.** A row's name comes from the engine (`spaceName`), never from
+  the section it is drawn in, so a pinned place reads the same in the sidebar, a search
+  result and the command bar. The bar cannot import another mod, so it reads the same
+  `spaces.pinned` list with the same rule; it must never fall back to Herdr's live name
+  for a pinned place.
 - A pin is a **place**, not a folder label: its name survives a `cd`, and a shell started
   from it opens in its folder. A pin keeps its slot; reopening it comes back to that slot.
   If its space is gone, open by folder; otherwise open the space by id.
@@ -82,6 +92,12 @@ Terminology used in this file:
 
 - The sheet searches **everything**: spaces, pins, worktrees, branches, folders, agent
   names and tab titles. Terms are ANDed (`web hotfix`).
+- **It searches the name it draws.** A result is ranked by the place's name from §3 (the
+  pin's name for a pinned place, the live folder for an unpinned one), so typing what a row
+  says finds that row and a result never wears a name the query did not match. The live
+  folder a shell is in is still a low-weight field, marked with its own tag — a pinned
+  `laravel` whose shell went into `go-framework` answers a search for either, and reads
+  `laravel` with a `go-framework` tag in both cases.
 - Its **first highlight** is where the person already is: the focused agent, else the
   active space or worktree. One row carries it, never the agent and its parent together.
 - **A matched space brings its family**: the space, all its worktrees, and their agents.
@@ -207,6 +223,7 @@ Terminology used in this file:
 | --- | --- |
 | Window, sidebar block, command bar, pane chrome | `layouts/workspace.json` |
 | Shared rules, tree, pins, ordering, removals, git, agent placement | `mods/agents-list/workspace-engine.js` |
+| A place's name (pin vs live folder, worktree branch) | `mods/agents-list/workspace-engine.js` (`spaceName`), mirrored by `mods/command-bar/main.js` |
 | Sidebar drawing and its keyboard | `mods/agents-list/sidebar.js` |
 | Find sheet drawing and its keyboard | `mods/agents-list/palette.js` |
 | Sidebar visibility and its control | `mods/command-bar/main.js` |
@@ -247,7 +264,9 @@ herdr-app check mods/worktrees
   keycap. Both views read the same keymap for that hint.
 - Counts use one pill in both views. A space is tagged with the find sheet's quiet
   badge, never grey leftover text: the branch when the branch says something the name
-  does not; the real folder name when the person named the space something else. Each
+  does not; the real folder name when the person named the space something else, or when
+  a pinned place's shell has moved into another folder (the name stays pinned, the tag
+  says where it went). Each
   carries its own mark (a branch, a folder), so a tag never reads as part of the name
   and the two can sit side by side in the sheet. The
   tag sits right against the name, never floating at the row's end. The sidebar shows
@@ -263,6 +282,6 @@ herdr-app check mods/worktrees
   clear") lives on the **Pinned section header**, the one row that gathers every place. It
   is not in the command bar. Both views show the same states from `agents()`.
 
-The tests named `search`, `count`, `pins`, `pinned`, `reorder`, `removed`, `pending`,
+The tests named `search`, `names`, `count`, `pins`, `pinned`, `reorder`, `removed`, `pending`,
 `sessions`, `split`, `children`, `worktree` and `stale-worktree` guard the rules above. If a rule here
 has no test, add one before changing the behaviour.
