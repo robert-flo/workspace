@@ -114,7 +114,7 @@ check("Ctrl+Shift+B is this layout's, not Herdr's global",
   && !/layout\.toggle:sidebar/.test(read("keys.json"))
   && !existsSync(join(root, "mods", "handle", "main.js")));
 check("the footer still hands a rebound Ctrl+J/K to the sidebar",
-  /else if \(shared\("sidebar\.kb"\)\) setShared\("sidebar\.move"/.test(foot));
+  /else if \(shared\("sidebar\.kb"\)\)\s*setShared\("sidebar\.move"/.test(foot));
 check("a sub-agent fold is painted with the theme it closes over",
   /plainFold\(t, a, subs, show = true\)/.test(side) && /this\.plainFold\(t, a, subs, foldShown\)/.test(side));
 check("folding a space stops the release, so it never opens the space",
