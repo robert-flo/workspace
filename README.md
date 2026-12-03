@@ -4,7 +4,12 @@ A [Herdr](https://herdr.dev) window driven entirely from the keyboard: folder
 tabs in a quiet command bar, the Herdr mark and the find sheet at the top left,
 and every action on a key, from anywhere in the window.
 
-![Herdr Workspace](preview.png?v=6)
+<p align="center">
+  <img src="preview.png?v=6" alt="The find sheet over the workspace" width="49%">
+  <img src="preview-workspace.png?v=1" alt="The workspace with a full-screen terminal in the active tab" width="49%">
+</p>
+
+*Left: the find sheet over the workspace. Right: a full-screen terminal in the active tab, with the space list, worktrees and agents beside it.*
 
 ## The search sheet — `Alt+F`
 
@@ -44,10 +49,6 @@ The mark and the find-sheet pill at the top, then spaces and agents in one
 223 px column. The pill reads "Search anything" (just "Search" when the
 sidebar is narrow) and shows `Alt F` as quiet text at its right; the button
 beside it hides the sidebar, which reappears at the width it remembered.
-
-![The workspace with a full-screen terminal in the active tab](preview-workspace.png?v=1)
-
-*A full-screen terminal in the active tab: the space list, its worktrees and agents on the left, the tab strip above, and the find sheet one key away.*
 
 - **Agents, by what they need.** Groups run Needs you → Done → Working → Idle,
   each with a count and a chevron that folds it. Rows carry the program's mark,
