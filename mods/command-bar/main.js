@@ -1,12 +1,11 @@
 // A quiet command strip above the workspace: where you are, one way to find
-// anything, and the view controls. Agent state lives on the sidebar's Pinned
-// header. It is a bar, not a tab strip — the workspace stays keyboard-driven
-// and its search sheet stays the way in.
-// Every colour is read from theme(), so this follows the Omarchy theme.
+// anything, the space's tabs, and the view controls. Agent state lives on the
+// sidebar's Pinned header. Every colour is read from theme(), so this follows
+// the Omarchy theme.
 
-import { View, div, svg } from "gpui-kit";
-import { h_flex } from "gpui-base";
-import { spaces, panes, focused, theme, run, shared, setShared, layout, window, nextCommand } from "herdr";
+import { View, div, svg, image } from "gpui-kit";
+import { h_flex, ScrollHandle } from "gpui-base";
+import { spaces, panes, focused, theme, run, shared, setShared, layout, window, openOverlay, nextCommand } from "herdr";
 
 // The palette and the sidebar both resolve a place's stored colour through
 // this table (workspace-engine.js's MARK), not through theme().ansiN — keep
@@ -17,6 +16,21 @@ const FALLBACK = "ansi6";
 // A theme colour with alpha; an eight-digit or named colour is already opaque,
 // so it is left as it is instead of gaining a suffix that would invalidate it.
 const wash = (c, a = "14") => (/^#[0-9a-fA-F]{6}$/.test(c ?? "") ? c + a : c);
+
+// A tab's pill follows the default bar: an unnamed tab tracks its agent's live
+// title, a name the person gave stays. Same rule as Herdr's own tabs mod.
+const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
+
+function tabLabel(tab, lead) {
+  const prog = lead?.program?.name;
+  const base = tab.named ? tab.name : prog ?? "Terminal";
+  if (!lead?.program?.agent) return base;
+  const live = clean(lead.title);
+  // clean() would strip a path's leading ~ or /: test the title with only its status glyph gone.
+  const path = /^[~/]|^[A-Za-z]:\\/.test((lead.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
+  const telling = live && live !== lead.terminal && live !== prog && !path && !live.includes("@") && live.toLowerCase() !== lead.program.key;
+  return (tab.name === prog || !tab.named) && telling ? live : base;
+}
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -101,6 +115,14 @@ function closeFocused(name) {
   run("tab.close", { id: tabId });
 }
 
+// The same close rule for a pill's ×: closing the last tab of a space puts a
+// fresh shell there, so it never jumps the window to another space's terminal.
+function closeTab(tab, space) {
+  if (space.tabs.length > 1) return run("tab.close", { id: tab.id });
+  run("tab.new", { space: space.id });
+  run("tab.close", { id: tab.id });
+}
+
 // A split follows the agent, not its shell. An agent can move its session into
 // a worktree while the shell stays in the repo's main checkout, so `pane.split`
 // would open the new terminal in main. `terminal.open` with the session folder
@@ -160,6 +182,11 @@ export default class CommandBar extends View {
   init(_props, cx) {
     try { this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}"); } catch { this.panels = {}; }
     if (!this.panels || typeof this.panels !== "object" || Array.isArray(this.panels)) this.panels = {};
+    this.scroll = ScrollHandle.new();
+    this.pressed = null;
+    this.swipe = { acc: 0, steps: 0, at: 0, last: 0 };
+    this.activeTab = null;
+    this.activeIndex = -1;
     // Keys bound to `command-bar.<command>` arrive here even while the sidebar
     // block is hidden, which `agents-list.*` commands do not.
     cx.spawn(async (cx) => {
@@ -212,6 +239,27 @@ export default class CommandBar extends View {
         }
       }
     });
+  }
+
+  // One tab per wheel notch, as the default bar does. A touchpad or smooth
+  // mouse sends many small events per gesture: a short swipe or one smoothed
+  // notch switches one tab, a longer swipe keeps going a tab per 60 px, at most
+  // one every 100 ms so each shows.
+  wheel(e) {
+    if (e.delta_lines) {
+      if (e.delta_lines.y) run(e.delta_lines.y > 0 ? "tab.prev" : "tab.next");
+      return;
+    }
+    const s = this.swipe, now = Date.now();
+    if (e.touch_phase === "started" || now - s.at > 250 || e.delta.y * s.acc < 0) Object.assign(s, { acc: 0, steps: 0 });
+    s.at = now;
+    s.acc += e.delta.y;
+    const need = s.steps ? 60 : 20;
+    if (Math.abs(s.acc) < need || now - s.last < 100) return;
+    s.acc -= Math.sign(s.acc) * need;
+    s.steps++;
+    s.last = now;
+    run(e.delta.y > 0 ? "tab.prev" : "tab.next");
   }
 
   // The Files and Changes panel was owned by the sidebar's terminal list.
@@ -294,6 +342,72 @@ export default class CommandBar extends View {
         .child(svg(icon).size(14));
     };
 
+    // The space's tabs, the way the default bar draws them: one pill per tab
+    // with the program's tile, its live name and its state, close on the active
+    // one, then the new-tab menu. The strip scrolls sideways and keeps the
+    // active pill in view.
+    const shownTabs = here?.tabs ?? [];
+    const active = shownTabs.findIndex((c) => c.active);
+    if (active >= 0 && (shownTabs[active].id !== this.activeTab || active !== this.activeIndex)) {
+      this.activeTab = shownTabs[active].id;
+      this.activeIndex = active;
+      this.scroll.scroll_to_item(active);
+    }
+    const stop = (_e, cx) => cx.stop_propagation();
+    const tabPill = (c, i) => {
+      const lead = panes().find((p) => p.tab === c.id && p.program?.agent) ?? panes().find((p) => p.tab === c.id);
+      const program = lead?.program;
+      const name = tabLabel(c, lead);
+      return h_flex()
+        .id(`cb-tab-${c.id}`)
+        .h(28)
+        .px(9)
+        .gap(7)
+        .rounded(8)
+        .items_center()
+        .flex_none()
+        .text_size(12)
+        .border(1)
+        .border_color(c.active ? t.border : "#00000000")
+        .bg(c.active ? t.raised : t.chrome)
+        .text_color(c.active ? t.foreground : t.muted)
+        .hover((s) => s.bg(t.hover).text_color(t.foreground))
+        // A rename or status dot on this or an earlier tab can push the active one out.
+        .when(i <= active, (el) => el.on_size_change((_size, cx) => { this.scroll.scroll_to_item(active); cx.notify(); }))
+        .on_mouse_down("left", (e, cx) => {
+          cx.stop_propagation();
+          this.pressed = i;
+          if (e.click_count === 2) run("tab.rename", { id: c.id });
+        })
+        .on_mouse_up("left", () => {
+          const from = this.pressed;
+          this.pressed = null;
+          if (from !== null && from !== i && shownTabs[from]) run("tab.move", { id: shownTabs[from].id, index: here.tabs.findIndex((x) => x.id === c.id) + 1 });
+          else run("tab.select", { id: c.id });
+        })
+        .on_mouse_down("right", (_e, cx) => {
+          cx.stop_propagation();
+          openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: here.id } } });
+        })
+        .when(Boolean(program?.icon), (el) => el.child(program.tint ? svg(program.icon).size(13).text_color(t.muted) : image(program.icon).size(13)))
+        .child(div().max_w(170).truncate().child(c.zoomed ? `${name} Z` : name))
+        .when(c.status === "working", (el) => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
+        .when(c.status === "blocked" || c.status === "done", (el) => el.child(div().size(6).rounded(3).bg(t[c.status])))
+        .when(c.active, (el) =>
+          el.child(
+            div()
+              .id(`cb-close-${c.id}`)
+              .text_color(t.dim)
+              .on_mouse_down("left", stop)
+              .on_click((_e, cx) => {
+                cx.stop_propagation();
+                closeTab(c, here);
+              })
+              .child(svg("mods/pane/close.svg").size(11)),
+          ),
+        );
+    };
+
     return h_flex()
       .id("command-bar")
       .h(40)
@@ -305,6 +419,7 @@ export default class CommandBar extends View {
       .border_b(0.5)
       .border_color(wash(t.foreground, "1a"))
       .text_size(12)
+      .on_mouse_up("left", () => { this.pressed = null; })
 
       // Where you are.
       .child(
@@ -337,7 +452,7 @@ export default class CommandBar extends View {
         h_flex()
           .id("cb-search")
           .h(28)
-          .w(340)
+          .w(280)
           .flex_none()
           .px(9)
           .gap(8)
@@ -347,6 +462,7 @@ export default class CommandBar extends View {
           .border(1)
           .border_color(t.border)
           .text_color(t.muted)
+          .tooltip("Search spaces, agents, worktrees")
           .hover((s) => s.bg(t.hover).border_color(t.input).text_color(t.foreground))
           .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
           .on_click((_e, cx) => {
@@ -358,7 +474,47 @@ export default class CommandBar extends View {
           .child(keycap(t, "alt F"))
       )
 
-      .child(div().flex_1())
+      .child(
+        h_flex()
+          .id("cb-tabs")
+          .flex_1()
+          .min_w(0)
+          .h_full()
+          .items_center()
+          .gap(3)
+          .child(
+            h_flex()
+              .id("cb-tab-scroll")
+              .flex_1()
+              .min_w(0)
+              .h_full()
+              .items_center()
+              .gap(3)
+              .overflow_x_scrollbar()
+              .track_scroll(this.scroll)
+              .on_scroll_wheel((e) => this.wheel(e))
+              .children(shownTabs.map(tabPill)),
+          )
+          .child(
+            div()
+              .id("cb-tab-new")
+              .size(28)
+              .flex_none()
+              .flex()
+              .items_center()
+              .justify_center()
+              .rounded(8)
+              .text_color(t.dim)
+              .hover((s) => s.bg(t.hover).text_color(t.foreground))
+              .tooltip("New tab")
+              .on_mouse_down("left", stop)
+              .on_click((_e, cx) => {
+                cx.stop_propagation();
+                openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 });
+              })
+              .child(svg("mods/workspace-chrome/plus.svg").size(14)),
+          ),
+      )
 
       // Activity, its hairline and the actions read as one cluster: the line
       // stays, the air around it does not.
