@@ -22,7 +22,9 @@ window edge is its edge), not resizable by its edge — it collapses instead.
 - **The top row**, 46 px, `chrome` background, dragging the window: the Herdr
   mark inside the search pill — "Search anything", `Alt F` at the
   right — which opens the find sheet, then one 28 px button that hides the
-  sidebar. Under 240 px the label becomes "Search" so the keycap still fits. The pill and the button stop the press, so a click stays a click.
+  sidebar. The key hint is quiet text, not a keycap. Under 240 px the label
+  becomes "Search"; below 200 px the hint goes too and the pill keeps the label.
+  The pill and the button stop the press, so a click stays a click.
 - **The list header** (top, 2.15 weight, min 90 px): a 40 px row — 6 px above the
   label, 5 below — with a `9.5 px` semibold muted `Spaces` label, a count pill,
   and one 28 px `+` button — new space, with a tooltip and no text. It carries no
@@ -152,10 +154,14 @@ the branch with its branch mark — with `↑ahead`/`↓behind` in fixed slots a
 so a branch coming and going never moves the counts. The name keeps its room up to
 120 px, then truncates rather than run under them. The folder name rides beside
 the branch in the find sheet, which has the room for both; a sidebar row keeps
-the branch alone. A worktree, an
-unopened checkout and a nested agent are marked with the same quiet `↳` as the
-find sheet, one glyph in front of the icon instead of a ladder of hairlines; the space in use wears a 2 px accent spine (and an
-accent ring on its tile when marks are letters), and a pinned row carries its state dot beside its name
+the branch alone. A worktree or unopened checkout wears the branch mark itself
+as its tree mark; a nested agent carries the quiet `↳` in front of its program
+mark. Both views use one 18 px child step, and the sidebar's worktree/checkout
+rows sit 22 px in so the branch mark still reads as one step. The sidebar's
+agent rows use a 5 px gap, an 18 px program mark and a 22 px age slot, which is
+what keeps `OpenCode` whole at 223 px. The space in use wears a 2 px accent
+spine (and an accent ring on its tile when marks are letters), and a pinned row
+carries its state dot beside its name
 (the Pinned ribbon is the one section not named after a state). A pin is quiet
 until the pointer is on the row, so a column of them reads as a stripe rather
 than as five buttons. The agent the window is in is the one filled row; its
@@ -325,7 +331,7 @@ and offers to make one.
 
 - Pinned places first, in the order the pins were made (a place whose space is
   gone keeps its line), then every space, with worktrees nested under their space
-  and agents under theirs behind a `↳`. The active space wears the 2 px accent
+  on their branch mark and agents under theirs behind a `↳`. The active space wears the 2 px accent
   spine wherever it appears — no separate `current` pill on top of it; in the
   Pinned section a row also carries its state dot, since that section is not
   named after a state. A space the person named something other
@@ -345,6 +351,9 @@ and offers to make one.
 - The header is a live summary: how many spaces, then one clickable chip per
   state that has something in it (`2 need you`, `1 working`). A chip is also the
   filter it names, so the fastest way to the blocked work is one click and Enter.
+  Its New space hint comes from the keymap and prefers Ctrl when both
+  `Ctrl+Shift+N` and `Alt+Shift+N` are bound, so it reads `Ctrl+Shift+N`; the top
+  right carries no second close shortcut — `Esc` closes and the footer says so.
 - Type to filter (keys, not fields: the whole dialog takes the keyboard). Every
   term must land somewhere, and terms may land in different places, so
   `kleeamp desk` finds the space and its desktop checkout, `needs` finds what is

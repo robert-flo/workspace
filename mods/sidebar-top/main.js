@@ -36,10 +36,9 @@ export default class SidebarTop extends View {
     const t = theme();
     const w = window();
     const lights = w?.platform === "macos" && !w?.fullscreen;
-    // The key hint gives way first, as in the app's own search: the label keeps
-    // its room in a narrow sidebar, and Alt+F is still on the tooltip. Below
-    // 240 px the longer label no longer fits beside the hint, so it becomes the
-    // one word the pill is for rather than an ellipsis.
+    // The label gives way first: below 240 px "Search anything" becomes
+    // "Search"; below 200 px the hint goes too and the tooltip still names it.
+    // The pill never truncates its own label to an ellipsis.
     // `on_size_change` reports window pixels; the widths this file reasons about
     // are the layout's own, so the zoom comes back out first.
     const px = (this.width || 223) / (settings().zoom ?? 1);

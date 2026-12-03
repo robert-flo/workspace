@@ -35,15 +35,17 @@ decoration.
 
 Every mod reads its colours from `theme()`, so the chrome follows the Omarchy
 theme instead of carrying its own palette. The accent marks the pane with the
-keyboard, the active row's spine and the working state; it is never used as a
-surface fill. Space marks are the only saturated marks: a colour chip by default,
-or a tile whose initials stay white on the solid colour, chosen in Settings.
+keyboard, the active row's spine, the working state, and the translucent wash on
+the row the keyboard is on; it is never an opaque surface. Space marks and
+program tiles are the only saturated fills: a colour chip by default, or a tile
+whose initials stay white on the solid colour, chosen in Settings.
 
 ## Typography
 
 The UI font carries labels and rows; the mono face carries terminals and data.
 Control labels and counts stay in the UI font's small scale, which is recorded
-in `RECIPE.md`. Weight, not size, separates an active row from the rest.
+in `RECIPE.md`. Weight, not size, separates an active row from the rest; the row
+under the keyboard is separated by its wash, never by weight.
 
 ## Layout
 
@@ -57,22 +59,31 @@ window, but its rows and buttons stop the press so a click stays a click.
 A half-pixel, low-alpha hairline and a soft shadow are the whole depth language.
 Focus is carried by the pane border alone; unfocused panes keep their text at
 full strength. Hairlines are washed from the foreground so they stay quiet on
-every surface.
+every surface. A selected row is a wash, never a border: changing the selection
+must not move the row's text by a pixel.
 
 ## Shapes
 
 Corners follow the `rounded` roles: chips, then controls and rows, then cards.
-The sidebar keeps its older, subtler corners; do not round it to match the
-cards. Icons are Herdr's own set, drawn and never font glyphs, copied whole from the
-app so a refresh after a Herdr update is one copy.
+The sidebar keeps 7 px corners and its older, subtler geometry; the find sheet
+uses 9 px corners, 36 px space/agent rows and a 20 px mark. Both share one 18 px child
+step: a worktree or checkout row uses its branch mark as the tree mark, and an
+agent row carries the quiet `↳`. Icons are Herdr's own set, drawn and never font glyphs,
+copied whole from the app so a refresh after a Herdr update is one copy.
 
 ## Do's and Don'ts
 
-- Do keep every count in the same pill. Fill the focused agent row in both list
-  styles and in the find sheet; let the active space keep only its spine and
-  heavier name. The sheet opens with its first highlight on the current place.
-  Child rows use one `↳` glyph for depth in both views, never hairline gutters.
+- Do keep every count in the same pill. Keep the three marks distinct: the
+  keyboard's row takes the accent wash, the focused agent the neutral selected
+  fill, and the active place only its spine and heavier name (its fill returns
+  only when no agent inside it has the window). The sheet opens with its first
+  highlight on the current place. A worktree or checkout row's branch mark is
+  its tree mark; an agent row uses one quiet `↳`. There is no hairline gutter.
+- Do show the search binding in the top-left pill as quiet text (`Alt F`, or
+  `⌥F` on mac), the way the app's own search does. The label shortens first, then
+  the hint drops. The find sheet shows its New space binding as a keycap,
+  preferring Ctrl when both Ctrl and Alt are bound.
 - Do keep the sidebar's two states — shown at its remembered width, or hidden —
   reachable from one control and from the same key.
-- Don't add floating tabs, a second accent, or looping motion beyond the slow
-  breath of a `Needs you` chip.
+- Don't add floating tabs, a second accent, a selected-row border, or looping
+  motion beyond the slow breath of a `Needs you` chip.

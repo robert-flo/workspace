@@ -29,7 +29,7 @@ themselves, only while they hold the keyboard, so they never shadow a terminal.
 | `ctrl-1` / `ctrl-2` / `ctrl-3` / `ctrl-4` / `ctrl-5` / `ctrl-6` / `ctrl-7` / `ctrl-8` / `ctrl-9` | Show the space in that position |
 | `ctrl-shift-pagedown` / `alt-down` | Show the next space |
 | `ctrl-shift-pageup` / `alt-up` | Show the previous space |
-| `ctrl-shift-n` | Make a space (from a worktree: the repo's main checkout) |
+| `ctrl-shift-n` / `alt-shift-n` | Make a space (from a worktree: the repo's main checkout) |
 | `shift-f2` | Rename the space |
 | `alt-shift-up` | Show the previous agent |
 | `alt-shift-down` | Show the next agent |

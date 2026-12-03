@@ -4,13 +4,14 @@ A [Herdr](https://herdr.dev) window driven entirely from the keyboard: folder
 tabs in a quiet command bar, the Herdr mark and the find sheet at the top left,
 and every action on a key, from anywhere in the window.
 
-![Herdr Workspace](preview.png?v=4)
+![Herdr Workspace](preview.png?v=6)
 
 ## The search sheet — `Alt+F`
 
 **One tree over everything.** Pinned places, spaces, worktrees nested under the
 repo they belong to, agents with the sub-agents they started under them. The
-header counts the tree and chips what needs you, what is working, what is done.
+header counts the tree and chips what needs you, what is working, what is done;
+its New space hint reads `Ctrl+Shift+N` (the binding the keymap picks first).
 
 **Found by what you remember.** Typing matches names, branches, folders, tab
 titles and states at once, so `web hotfix` finds a space and its checkout and
@@ -41,8 +42,12 @@ the keyboard is on.
 
 The mark and the find-sheet pill at the top, then spaces and agents in one
 223 px column. The pill reads "Search anything" (just "Search" when the
-sidebar is narrow) and carries `Alt F`; the button beside it hides the sidebar,
-which reappears at the width it remembered.
+sidebar is narrow) and shows `Alt F` as quiet text at its right; the button
+beside it hides the sidebar, which reappears at the width it remembered.
+
+![The workspace with a full-screen terminal in the active tab](preview-workspace.png?v=1)
+
+*A full-screen terminal in the active tab: the space list, its worktrees and agents on the left, the tab strip above, and the find sheet one key away.*
 
 - **Agents, by what they need.** Groups run Needs you → Done → Working → Idle,
   each with a count and a chevron that folds it. Rows carry the program's mark,
@@ -51,7 +56,9 @@ which reappears at the width it remembered.
   get their own foldable header with its connection state, and a machine that
   needs a login says the command to run.
 - **Worktrees.** Nested under their repo with branch, ahead/behind and
-  uncommitted marks; the row's menu makes, opens and removes them.
+  uncommitted marks; the row's menu makes, opens and removes them. A worktree
+  row's branch mark is its tree mark, and children sit one 18 px step in, so
+  `feat/share-exports` and `OpenCode` stay readable at 223 px.
 - **New space is a place.** Made while you are in a worktree it starts in the
   repo's main checkout — or goes to the space already open there — instead of
   becoming another row in the same checkout. The search sheet closes onto the

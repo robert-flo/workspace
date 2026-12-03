@@ -16,6 +16,10 @@ is the mechanics. If the code and this file disagree, stop and ask — do not pi
 - **hidden** — the command bar only, with the mark and a button that brings the sidebar
   back at its left edge. Every layout key still works from the bar (it stays mounted);
   the sidebar being gone must not disable a command.
+- The top-left search pill's key hint is **quiet text**, not a keycap: `Alt F` on
+  Linux, `⌥F` on mac, the same spelling the app's own search uses. The label gives
+  way first (`Search anything` → `Search` at 240 px), then the hint (below 200 px);
+  the pill never ellipsizes its own label.
 - `Ctrl+Shift+B` toggles shown ↔ hidden; the sidebar's top row hides it, and the bar's
   left-edge button restores it. `Alt+B` puts the keyboard in the sidebar and takes it back,
   opening the sidebar if it is hidden. Focus never resizes a sidebar that is already shown:
@@ -47,8 +51,11 @@ Terminology used in this file:
   `sidebar.js` is a bug.
 - A view may abbreviate *presentation* (a chip instead of a full title); it may never
   change *which rows exist*, their order, or what an action does.
-- Tree depth is drawn the same in both views: one quiet `↳` before the row's icon.
-  No hairline gutter or branch ladder in either view.
+- Tree depth is drawn the same in both views. A child sits one **18 px step** in;
+  a worktree or checkout row's branch mark is its tree mark, while an agent row
+  carries the quiet `↳` in front of its program mark. No hairline gutter or branch
+  ladder in either view. The sidebar's worktree/checkout rows keep a 22 px gutter
+  so the branch mark still reads as one step in.
 - When the person says "update the view", they mean **both**.
 
 ## 3. Pins
@@ -105,6 +112,9 @@ Terminology used in this file:
 - Its **first highlight** is where the person already is: the focused agent, else the
   active space or worktree. One row carries it, never the agent and its parent together.
 - **A matched space brings its family**: the space, all its worktrees, and their agents.
+- The sheet's header carries the **New space** binding as a keycap, read from the
+  keymap and preferring Ctrl when both `Ctrl+Shift+N` and `Alt+Shift+N` are bound.
+  The top right does not repeat the close binding; `Esc` closes and the footer says so.
 - **A matched worktree or agent is highlighted, never shown bare**: its space (or its
   repo/pin family), the sibling worktrees and the agents stay visible around it, so the
   result reads as the place it belongs to.
@@ -270,8 +280,9 @@ herdr-app check mods/worktrees
   row, never on every row at rest. A fold must not also select or open its space, worktree
   or agent — the button stops both the press and the matching release.
 - The header's New space button is a `+` with a tooltip, never a text row; where a
-  new-space row remains (the empty list, the sheet), its bound key is plain dim text on
-  hover/focus, not a permanent keycap. Both views read the same keymap for that hint.
+  new-space row remains (the empty list), its bound key is plain dim text on
+  hover/focus, not a permanent keycap. The sheet's header is the exception: it shows
+  the binding as a keycap. Both views read the same keymap for that hint.
 - Counts use one pill in both views. A space is tagged with the find sheet's quiet
   badge, never grey leftover text: the branch when the branch says something the name
   does not (the sidebar's only badge), and the real folder name beside it in the
@@ -288,6 +299,10 @@ herdr-app check mods/worktrees
 - The active space or worktree keeps its 2 px accent spine and medium name, but drops its
   fill while an agent inside it is focused. Parent and current row read as a pair, never as
   two filled blocks.
+- **Three row marks, never one reused.** The keyboard's row takes the accent wash
+  (`26`), the focused agent the neutral selected fill, and the active place the spine
+  (with its neutral fill only when no agent inside it has the window). A selected row
+  carries no border — changing the selection must not shift its text by a pixel.
 - Agent activity (blocked chip, working spinner and count, done dot and count, or "All
   clear") lives on the **Pinned section header**, the one row that gathers every place. It
   is not in the command bar. Both views show the same states from `agents()`.
