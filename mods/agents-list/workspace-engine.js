@@ -1618,6 +1618,16 @@ export class Workspace extends View {
     writePins(pinnedList().filter((x) => !samePin(x, p)), `unpinned the row ${p.name ?? p.folder ?? ""}`);
   }
 
+  // The branch a row shows, when it says something the name does not: not the
+  // name's own, not master/main, which nearly every space is on. Shared by the
+  // sidebar and the sheet so a place reads the same way in both.
+  gitTag(g, name) {
+    const raw = g?.branch ?? "detached";
+    const same = (a) => a.toLowerCase() === name.toLowerCase();
+    const branch = same(raw) || raw === "master" || raw === "main" ? "" : raw;
+    return branch ? { text: branch, kind: "branch" } : null;
+  }
+
   // Git for a space, from its live place and from where it was made. A shell
   // that cds out of its worktree must not turn the checkout into a plain space.
   // The sticky record is the answer whenever it exists; the git summaries are

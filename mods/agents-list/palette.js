@@ -336,12 +336,19 @@ export class Palette extends Workspace {
 
   // A row's name: the query's own characters step forward, the rest stays quiet.
   // A long name keeps its single truncated run, so it still ellipsizes.
-  label(text, t, size, color, strong = false) {
+  label(text, t, size, color, strong = false, grow = true) {
+    // `grow` is the default (a row's one label takes the slack). A name that
+    // should sit against its badges takes the width of its text instead, and
+    // only gives way when the row is too tight for the whole line.
+    const fit = (el) => grow ? el.flex_1() : el.flex_shrink(1);
     const parts = marks(text, this.terms);
-    if (!parts) return div().flex_1().min_w(0).truncate().text_size(size).text_color(color)
-      .when(strong, (el) => el.font_semibold()).child(String(text ?? ""));
-    return h_flex().flex_1().min_w(0).overflow_hidden().text_size(size)
-      .when(strong, (el) => el.font_semibold())
+    // The row's own name takes a step of weight, never bold: the sidebar marks
+    // its active place and focused agent the same way. Typing still lifts the
+    // matched characters, which is a different job.
+    if (!parts) return fit(div().min_w(0).truncate().text_size(size).text_color(color)
+      .when(strong, (el) => el.font_medium())).child(String(text ?? ""));
+    return fit(h_flex().min_w(0).overflow_hidden().text_size(size)
+      .when(strong, (el) => el.font_medium()))
       .children(parts.map(([run, on]) => div().flex_none()
         .when(on, (el) => el.font_semibold().text_color(t.foreground))
         .when(!on, (el) => el.text_color(color))
@@ -820,9 +827,9 @@ export class Palette extends Workspace {
       return h_flex().size(20).flex_none().items_center().justify_center()
         .child(div().size(9).flex_none().rounded(3).bg(color));
     }
-    return h_flex().size(20).flex_none().rounded(8).bg(color).relative().items_center().justify_center()
-      .border(1).border_color(wash(t.foreground, "14"))
-      .text_size(11).font_bold().text_color("#ffffff")
+    return h_flex().size(20).flex_none().rounded(6).bg(color).relative().items_center().justify_center()
+      .border(1).border_color(wash(t.foreground, "1a"))
+      .text_size(11).font_semibold().text_color("#ffffff")
       .child([...label][0]?.toUpperCase() ?? "?")
       .when(Boolean(bead), (el) => el.child(div().absolute().right(-2).bottom(-2).size(6).rounded_full()
         .bg(bead).border(1).border_color(t.popover).flex_none()
@@ -937,7 +944,10 @@ export class Palette extends Workspace {
       this.at = at;
     }
     const sel = pick[this.at];
-    const H = { head: 30, space: 36, pin: 36, worktree: 34, agent: 38 };
+    // A space whose agent has the window drops its own fill: the agent's row is
+    // the marked one, exactly as in the sidebar.
+    const focusSpaces = new Set(agents().filter((a) => a.focused).map((a) => a.space));
+    const H = { head: 30, space: 36, pin: 34, worktree: 32, agent: 36 };
     const tops = [];
     let y = 0;
     rows.forEach((r) => { tops.push(y); y += H[r.kind] ?? 32; });
@@ -961,6 +971,10 @@ export class Palette extends Workspace {
     // The right-hand column: a pin, a spinner and a status dot sit in the same
     // 16px slot on every row, so they line up down the list.
     const marker = (el) => div().w(16).h_full().flex_none().flex().items_center().justify_center().child(el);
+    // The same `↑ahead` / `↓behind` ticks the sidebar puts after its branch.
+    const counts = (g) => h_flex().flex_none().gap(4).items_center()
+      .when((g?.ahead ?? 0) > 0, (el) => el.child(div().text_right().text_size(10).font_medium().text_color(t.ansi2).child(`\u2191${g.ahead}`)))
+      .when((g?.behind ?? 0) > 0, (el) => el.child(div().text_right().text_size(10).font_medium().text_color(t.ansi1).child(`\u2193${g.behind}`)));
     // The same pin action Ctrl+P uses on the selected row. A click must not
     // also open the row, and the marker keeps its slot when there is no pin.
     const pinButton = (r, pinned) => div().size(18).flex_none().rounded(5).flex()
@@ -988,9 +1002,19 @@ export class Palette extends Workspace {
     const row = (r) => {
       if (r.kind === "head") {
         const m = String(r.label).match(/^(.*?)\s+(\d+)$/);
-        return h_flex().h(30).px(10).pt(12).gap(7).items_center()
-          .child(div().flex_none().text_size(10).font_semibold().text_color(t.dim).child((m ? m[1] : r.label).toUpperCase()))
-          .when(Boolean(m), (el) => el.child(div().flex_none().text_size(10).font_medium().text_color(t.dim).child(m[2])))
+        const word = m ? m[1] : r.label;
+        // The section's tone, so the heading says what it holds before the
+        // words do: the same blocked/done/working colours the rows use.
+        const tone = /needs/i.test(word) ? t.blocked
+          : /done/i.test(word) ? t.done
+            : /working/i.test(word) ? (t.working ?? t.accent)
+              : /idle/i.test(word) ? (t.idle ?? t.dim) : t.muted;
+        return h_flex().h(30).px(4).pt(12).gap(7).items_center()
+          .child(div().size(5).flex_none().rounded_full().bg(tone))
+          .child(div().flex_none().text_size(10).font_semibold().text_color(t.dim).child(word.toUpperCase()))
+          .when(Boolean(m), (el) => el.child(div().flex_none().px(5).h(15).rounded_full()
+            .bg(wash(t.foreground, "08")).flex().items_center()
+            .text_size(9.5).font_medium().text_color(t.muted).child(m[2])))
           .child(div().h(1).flex_1().bg(wash(t.foreground, "07")));
       }
       const on = r === sel;
@@ -1017,10 +1041,11 @@ export class Palette extends Workspace {
         const real = repo && repo.toLowerCase() !== String(shown).toLowerCase() ? repo : null;
         const rowKey = `pal-${r.inPins ? "pin-" : ""}${s.id}`;
         const pinShown = on || this.hoverRow === rowKey;
-        return h_flex().id(rowKey).relative().mx(4).pl(10 + (r.depth ?? 0) * 16).pr(10).h(36).rounded(12).gap(9).items_center()
+        return h_flex().id(rowKey).relative().mx(1).pl(10 + (r.depth ?? 0) * 18).pr(8).h(36).rounded(9).gap(9).items_center()
           .on_hover(hoverOn(rowKey))
-          .when(on, (el) => el.bg(wash(t.accent, "16")))
-          .when(!on, (el) => el.hover((x) => x.bg(wash(t.foreground, "0b"))))
+          .when(s.active && !focusSpaces.has(s.id), (el) => el.bg(t.selected))
+          .when(on, (el) => el.bg(wash(t.accent, "26")))
+          .when(!s.active, (el) => el.hover((x) => x.bg(t.hover)))
           .when(removal?.status === "removing", (el) => el.opacity(0.7))
           .when(this.pressed === s.id, (el) => el.opacity(0.55))
           .when(this.pressed !== null && this.over === s.id && this.pressed !== s.id, (el) => el.child(
@@ -1056,18 +1081,23 @@ export class Palette extends Workspace {
             }
             cx.notify();
           })
-          .when(s.active, (el) => el.child(div().absolute().left(0).top(8).bottom(8).w(2).rounded(1).bg(t.accent)))
+          .when(s.active, (el) => el.child(div().absolute().left(0).top(7).bottom(7).w(2).rounded(1).bg(t.accent)))
           .when(Boolean(r.depth), (el) => el.child(div().w(10).flex_none().text_size(11).text_color(wash(t.muted, "cc")).child("↳")))
           // A worktree space reads as a branch, not as a space of its own.
           .when(!this.isWorktree(s), (el) => el.child(this.avatar(t, s, Boolean(r.inPins), shown)
             .when(s.active, (a) => a.border_color(wash(t.accent, "b0")))))
           .when(this.isWorktree(s), (el) => el.child(svg("mods/icons/branch.svg").size(13).flex_none().text_color(t.muted)))
-          .child(this.label(shown, t, 12.5, s.active ? t.foreground : t.muted, s.active))
-          .when(s.active, (el) => el.child(div().flex_none().px(5).h(15).rounded(4).bg(wash(t.accent, "18"))
-            .text_size(10).font_medium().text_color(t.accent).flex().items_center().child("current")))
-          .when(Boolean(real), (el) => el.child(placeBadge(t, real, "repo")))
-          .when(Boolean(branch) && branch !== shown && !this.isWorktree(s), (el) => el.child(placeBadge(t, branch, "branch")))
-          .when(Boolean(s.machine), (el) => el.child(div().flex_none().max_w(90).truncate().text_size(10).text_color(wash(t.muted, "cc")).child(s.machine)))
+          .child(this.label(shown, t, 13, s.active ? t.foreground : wash(t.foreground, "e6"), s.active, false).max_w(230))
+          // The spine and the filled row already say "current"; a pill on top of
+          // them was a third mark for one fact.
+          .when(Boolean(real), (el) => el.child(placeBadge(t, real, "repo", 110)))
+          .when(Boolean(branch) && branch !== shown && branch !== "main" && branch !== "master" && !this.isWorktree(s),
+            (el) => el.child(placeBadge(t, branch, "branch", 110)))
+          .child(counts(git))
+          // The slack goes after the tags, so the pin and the status stay at the
+          // row's end without pushing the name away from what it is on.
+          .when(!removal, (el) => el.child(div().flex_1()))
+          .when(Boolean(s.machine), (el) => el.child(div().flex_none().max_w(80).truncate().text_size(10).text_color(wash(t.muted, "cc")).child(s.machine)))
           .when(Boolean(removal), (el) => el.child(div().flex_1()).child(removalTag(t, removal)))
           .child(marker(pinShown && !removal && !this.isWorktree(s)
             ? pinButton(r, Boolean(this.spacePin(s)))
@@ -1083,58 +1113,67 @@ export class Palette extends Workspace {
           : letters ? (MARK[tone] ?? t[tone] ?? t.dim) : (t[tone] ?? MARK[tone] ?? t.dim);
         const rowKey = `pal-pin-${r.folder}`;
         const pinShown = on || this.hoverRow === rowKey;
-        return h_flex().id(rowKey).relative().mx(4).pl(10).pr(10).h(36).rounded(12).gap(9).items_center()
+        // A pinned place outlives its space, and still knows its branch.
+        const g = this.git?.[`${r.machine ?? ""}${SEP}${tidyPath(r.folder ?? "")}`] ?? null;
+        return h_flex().id(rowKey).relative().mx(1).pl(10).pr(8).h(34).rounded(9).gap(9).items_center()
           .on_hover(hoverOn(rowKey))
-          .when(on, (el) => el.bg(wash(t.accent, "16")))
-          .when(!on, (el) => el.hover((x) => x.bg(wash(t.foreground, "0b"))))
+          .when(on, (el) => el.bg(wash(t.accent, "26")))
+          .hover((x) => x.bg(t.hover))
           .on_click(() => this.openRow(this.paletteRow(r)))
           .child(lettersOn()
-            ? h_flex().size(20).flex_none().rounded(8).bg(fill).items_center().justify_center()
-              .border(1).border_color(wash(t.foreground, "14"))
-              .text_size(11).font_bold().text_color("#ffffff")
+            ? h_flex().size(20).flex_none().rounded(6).bg(fill).items_center().justify_center()
+              .border(1).border_color(wash(t.foreground, "1a"))
+              .text_size(11).font_semibold().text_color("#ffffff")
               .child([...r.name][0]?.toUpperCase() ?? "?")
             : h_flex().size(20).flex_none().items_center().justify_center()
               .child(div().size(9).flex_none().rounded(3).bg(fill)))
-          .child(div().flex_1().min_w(0).truncate().text_size(13).text_color(t.muted).child(r.name))
+          .child(this.label(r.name, t, 13, t.muted, false, false).max_w(230))
+          .when(Boolean(g), (el) => {
+            const tag = this.gitTag(g, r.name);
+            return el.when(Boolean(tag), (row) => row.child(placeBadge(t, tag.text, tag.kind, 110)));
+          })
+          .child(div().flex_1())
           // No folder: where a shell starts is Herdr's bookkeeping, and a pin is
           // read by its name. Only another machine is worth saying out loud.
-          .when(Boolean(r.machine ?? r.on), (el) => el.child(div().flex_none().max_w(90).truncate().text_size(10).text_color(wash(t.muted, "cc")).child(r.machine ?? r.on)))
+          .when(Boolean(r.machine ?? r.on), (el) => el.child(div().flex_none().max_w(80).truncate().text_size(10).text_color(wash(t.muted, "cc")).child(r.machine ?? r.on)))
           .child(pinShown ? pinButton(r, true) : div().w(12).flex_none());
       }
       if (r.kind === "worktree") {
         const c = r.c;
         const removal = this.removalForRow(r);
-        return h_flex().id(`pal-wt-${r.inPins ? "pin-" : ""}${c.path}`).relative().mx(4).pl(10 + (r.depth ?? 0) * 16).pr(10).h(34).rounded(12).gap(9).items_center()
-          .when(on, (el) => el.bg(wash(t.accent, "16")))
-          .when(!on, (el) => el.hover((x) => x.bg(wash(t.foreground, "0b"))))
+        return h_flex().id(`pal-wt-${r.inPins ? "pin-" : ""}${c.path}`).relative().mx(1).pl(10 + (r.depth ?? 0) * 18).pr(8).h(32).rounded(9).gap(9).items_center()
+          .when(on, (el) => el.bg(wash(t.accent, "26")))
+          .hover((x) => x.bg(t.hover))
           .when(removal?.status === "removing", (el) => el.opacity(0.7))
           .on_click(() => this.openRow(this.paletteRow(r)))
           .when(Boolean(r.depth), (el) => el.child(div().w(10).flex_none().text_size(11).text_color(wash(t.muted, "cc")).child("↳")))
-          .child(svg("mods/icons/branch.svg").size(13).flex_none().text_color(t.muted))
-          .child(this.label(c.branch ?? c.path.split("/").pop(), t, 12.5, t.muted))
-          .when(!r.depth, (el) => el.child(div().flex_none().max_w(120).truncate().text_size(10).text_color(wash(t.muted, "cc")).child(r.repo.name)))
+          .child(div().w(20).flex_none().flex().items_center().justify_center()
+            .child(svg("mods/icons/branch.svg").size(12).flex_none().text_color(t.muted)))
+          .child(this.label(c.branch ?? c.path.split("/").pop(), t, 13, t.muted, false, false).max_w(230))
+          .child(div().flex_1())
+          .when(!r.depth, (el) => el.child(div().flex_none().max_w(110).truncate().text_size(10).text_color(wash(t.muted, "cc")).child(r.repo.name)))
           .when(c.main, (el) => el.child(div().text_size(10).text_color(wash(t.muted, "cc")).child("main")))
           .when(Boolean(removal), (el) => el.child(div().flex_1()).child(removalTag(t, removal)))
           .child(marker(div()));
       }
       if (r.kind === "agent") {
         const a = r.a, p = a.program;
-        return h_flex().id(`pal-agent-${r.inPins ? "pin-" : ""}${a.address}`).relative().mx(4).pl(8 + (r.depth ?? 0) * 16).pr(10).h(38).rounded(12).gap(9).items_center()
+        return h_flex().id(`pal-agent-${r.inPins ? "pin-" : ""}${a.address}`).relative().mx(1).pl(10 + (r.depth ?? 0) * 18).pr(8).h(36).rounded(9).gap(9).items_center()
           .when(a.focused, (el) => el.bg(t.selected))
-          .when(on, (el) => el.bg(wash(t.accent, "16")))
-          .when(!on && !a.focused, (el) => el.hover((x) => x.bg(wash(t.foreground, "0b"))))
+          .when(on, (el) => el.bg(wash(t.accent, "26")))
+          .when(!a.focused, (el) => el.hover((x) => x.bg(t.hover)))
           .on_click(() => this.openRow(this.paletteRow(r)))
           // A child of a space, marked the way a worktree child is.
           .when(Boolean(r.depth), (el) => el.child(div().w(10).flex_none().text_size(11).text_color(wash(t.muted, "cc")).child("↳")))
-          .child(programTile(t, p, 22, 13).when(a.focused, (el) => el.border_color(wash(t.accent, "70"))))
+          .child(programTile(t, p, 20, 13).when(a.focused, (el) => el.border_color(wash(t.accent, "70"))))
           .child(h_flex().flex_1().min_w(0).gap(6).items_center()
-            .child(this.label(a.title || p?.name || a.app || "agent", t, 12.5, a.status === "idle" ? t.muted : t.foreground, a.focused))
+            .child(this.label(a.title || p?.name || a.app || "agent", t, 13, a.status === "idle" ? t.muted : t.foreground, a.focused))
             .when(Boolean(a.tab_name) && !/^\d+$/.test(a.tab_name ?? ""), (el) => el.child(div().flex_none().max_w(90).truncate().text_size(10).text_color(wash(t.muted, "cc")).child(a.tab_name))))
           .when(Boolean(a.space_name) && !r.depth, (el) => el.child(div().max_w(120).truncate().text_size(10).text_color(wash(t.muted, "cc")).child(a.space_name)))
-          .when(a.status === "blocked", (el) => el.child(div().flex_none().px(6).h(18).flex().items_center().rounded(8).bg(wash(t.blocked, "20")).text_size(10).font_semibold().text_color(t.blocked).child("Needs you")))
+          .when(a.status === "blocked", (el) => el.child(div().flex_none().px(6).h(16).flex().items_center().rounded(5).bg(wash(t.blocked, "20")).text_size(10).font_semibold().text_color(t.blocked).child("Needs you")))
           .child(marker(a.status === "working" ? svg("mods/icons/spinner.svg").size(11.5).flex_none().text_color(t.accent).spin(900)
-            : a.status === "done" ? div().size(6).flex_none().rounded(4).bg(t.done)
-            : a.status === "idle" ? div().size(6).flex_none().rounded(4).border(1.5).border_color(t.idle ?? t.dim)
+            : a.status === "done" ? div().size(6).flex_none().rounded(3).bg(t.done)
+            : a.status === "idle" ? div().size(6).flex_none().rounded(3).border(1.5).border_color(t.idle ?? t.dim)
             : div()));
       }
       return div();
@@ -1197,7 +1236,7 @@ export class Palette extends Workspace {
       .child(div().size(4).flex_none().rounded_full().bg(chipTone[word]))
       .child(div().text_size(10).font_medium().child(`${tally[word]} ${word}`));
 
-    return v_flex().id("palette").track_focus(this.handle).on_click((_e, cx) => { this.handle.focus(); this.note = null; cx.notify(); }).w_full().h_full().min_h(0).p(18).gap(12).bg(t.popover).text_size(13)
+    return v_flex().id("palette").track_focus(this.handle).on_click((_e, cx) => { this.handle.focus(); this.note = null; cx.notify(); }).w_full().h_full().min_h(0).p(16).gap(12).bg(t.popover).text_size(13)
       // A drag released outside the list never reaches its own mouse-up; clear
       // it here so the next hover cannot draw a drop line for an old press.
       .on_mouse_up("left", (_e, cx) => {
@@ -1231,7 +1270,7 @@ export class Palette extends Workspace {
           this.follow = null;
           this.at = -1;
         } else if ((k === "pagedown" || k === "pageup") && pick.length) {
-          const step = Math.max(1, Math.round((this.geom?.height ?? 340) / 34) - 1);
+          const step = Math.max(1, Math.round((this.geom?.height ?? 340) / 36) - 1);
           this.follow = null;
           this.at = Math.max(0, Math.min(pick.length - 1, this.at + (k === "pagedown" ? step : -step)));
         } else if (k === "down" && pick.length) { this.follow = null; this.at = (this.at + 1) % pick.length; }
@@ -1241,12 +1280,12 @@ export class Palette extends Workspace {
         cx.notify();
       })
       .child(h_flex().gap(11).items_center()
-        .child(div().size(28).flex_none().rounded(12).bg(wash(t.accent, "12"))
-          .border(1).border_color(wash(t.accent, "24"))
+        .child(div().size(30).flex_none().rounded(9).bg(wash(t.accent, "14"))
+          .border(1).border_color(wash(t.accent, "2e")).shadow_xs()
           .flex().items_center().justify_center()
-          .child(svg("mods/agents-list/layers.svg").size(14).text_color(t.accent)))
+          .child(svg("mods/agents-list/layers.svg").size(15).text_color(t.accent)))
         .child(v_flex().flex_1().min_w(0).gap(2)
-          .child(div().text_size(15).font_semibold().text_color(t.foreground).child("Spaces"))
+          .child(div().text_size(16).font_semibold().text_color(t.foreground).child("Spaces"))
           .child(h_flex().gap(9).items_center()
             .child(div().flex_none().text_size(10).text_color(t.muted)
               .child(this.filter.trim()
@@ -1259,9 +1298,10 @@ export class Palette extends Workspace {
           .child(keycap(t, shortcutOf("command-bar.new_space") || shortcutOf("agents-list.new_space") || shortcutOf("space.new")))
           .child(div().text_size(10).text_color(t.muted).child("new space")))
         .child(keycap(t, shortcutOf("mod.open:agents-list") || "alt f")))
-      .child(h_flex().h(44).flex_none().px(13).gap(10).items_center().rounded(12)
-        .border(1).border_color(wash(t.accent, live ? "70" : "2e")).bg(t.background)
-        .child(svg("mods/icons/search.svg").size(15).flex_none().text_color(wash(t.muted, "cc")))
+      .child(h_flex().h(42).flex_none().px(12).gap(9).items_center().rounded(11)
+        .border(1).border_color(wash(t.accent, live ? "60" : "1c"))
+        .bg(wash(t.background, live ? "e6" : "cc"))
+        .child(svg("mods/icons/search.svg").size(15).flex_none().text_color(live ? t.accent : wash(t.muted, "cc")))
         .child(h_flex().flex_1().min_w(0).h_full().items_center()
           // The caret is drawn where text goes, not laid out beside it: over the
           // first character while the field is empty, right after the query once
@@ -1272,7 +1312,7 @@ export class Palette extends Workspace {
             // while the field is empty, just right of the query once there is one.
             .when(live && !this.filter, (el) => el.child(div().w(1).h(16).flex_none().ml(-1).rounded_full().bg(t.accent)
               .loop("opacity", { from: 0.15, to: 1, period: 900 })))
-            .child(div().min_w(0).truncate().text_size(12.8).text_color(this.filter ? t.foreground : wash(t.muted, "e6"))
+            .child(div().min_w(0).truncate().text_size(13).text_color(this.filter ? t.foreground : wash(t.muted, "e6"))
               .child(this.filter || "Search spaces, worktrees, agents…"))
             .when(live && Boolean(this.filter), (el) => el.child(div().w(1).h(16).flex_none().ml(1).rounded_full().bg(t.accent)
               .loop("opacity", { from: 0.15, to: 1, period: 900 })))))
@@ -1301,11 +1341,11 @@ export class Palette extends Workspace {
         .w_full().flex_1().min_h(0)
         .when(fixed, (el) => el.overflow_hidden())
         .when(!rows.length, (el) => el.child(v_flex().flex_1().gap(7).items_center().justify_center()
-          .child(div().size(34).rounded(12).bg(wash(t.foreground, "08")).border(1).border_color(wash(t.foreground, "0e"))
+          .child(div().size(34).rounded(10).bg(wash(t.foreground, "08")).border(1).border_color(wash(t.foreground, "0e"))
             .flex().items_center().justify_center()
-            .child(svg("mods/icons/search.svg").size(15).text_color(t.muted)))
-          .child(div().text_size(13).font_medium().text_color(t.muted).child(this.filter ? "No matches" : "Nothing here yet"))
-          .child(div().text_size(11).text_color(wash(t.muted, "cc"))
+            .child(svg("mods/icons/search.svg").size(16).text_color(t.muted)))
+          .child(div().text_size(13.5).font_medium().text_color(t.muted).child(this.filter ? "No matches" : "Nothing here yet"))
+          .child(div().text_size(11.5).text_color(wash(t.muted, "cc"))
             .child(this.filter ? "Try a name, a branch, a folder, or a state." : "Create a space with the shortcut above."))))
         .children(rows.map((r, i) => (visible(i) ? at(row(r), i) : null)).filter(Boolean))
         // No scrollbar anywhere: the list is plain content, and its own edge
@@ -1321,11 +1361,15 @@ export class Palette extends Workspace {
           .child(div().absolute().bottom(11).left(0).right(0).h(8).bg(wash(t.popover, "33")))))
       // The hint strip sits centred between its hairline and the panel's edge, so
       // it reads as a footer rather than as text pressed against the bottom.
-      .child(h_flex().flex_none().gap(11).items_center().pt(18).border_t(1).border_color(wash(t.foreground, "08")).overflow_hidden()
+      .child(h_flex().flex_none().gap(10).items_center().pt(14).border_t(1).border_color(wash(t.foreground, "08")).overflow_hidden()
         .when(Boolean(this.note), (el) => el.child(div().flex_none().max_w(240).truncate().text_size(10).text_color(t.accent).child(this.note)))
         .children(hints.map((h) => h_flex().flex_none().gap(5).items_center()
           .child(keycap(t, h.k))
-          .child(div().text_size(10).text_color(t.muted).child(h.l)))));
+          .child(div().text_size(10).text_color(t.muted).child(h.l))))
+        .child(div().flex_1())
+        .child(h_flex().flex_none().gap(5).items_center()
+          .child(keycap(t, "esc"))
+          .child(div().text_size(10).text_color(t.dim).child("close"))));
     } finally { endPaint(); }
   }
 }

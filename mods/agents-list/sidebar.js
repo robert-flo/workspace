@@ -912,17 +912,6 @@ export class Sidebar extends Workspace {
     return changed;
   }
 
-  // The branch and the counts sit right after the name: the branch when it says
-  // something the name does not (not the name's own, not master/main, which
-  // nearly every space is on). The folder name lives in the find sheet, where
-  // there is room for it; a row here keeps one badge only.
-  gitTag(g, name) {
-    const raw = g?.branch ?? "detached";
-    const same = (a) => a.toLowerCase() === name.toLowerCase();
-    const branch = same(raw) || raw === "master" || raw === "main" ? "" : raw;
-    return branch ? { text: branch, kind: "branch" } : null;
-  }
-
   // Only the counts take the row's slack: a branch coming and going never moves
   // them, so they line up down the list, in front of the fold and the pin.
   gitTail(g, t) {

@@ -325,12 +325,23 @@ and offers to make one.
 
 - Pinned places first, in the order the pins were made (a place whose space is
   gone keeps its line), then every space, with worktrees nested under their space
-  and agents under theirs behind a `↳`. The active space wears a `current` badge
-  wherever it appears; in the Pinned section a row also carries its state dot,
-  since that section is not named after a state. A space the person named
-  something other than its folder shows the real folder name in the same quiet
-  badge, beside the branch's, in the sheet; the sidebar row keeps the branch
-  alone.
+  and agents under theirs behind a `↳`. The active space wears the 2 px accent
+  spine wherever it appears — no separate `current` pill on top of it; in the
+  Pinned section a row also carries its state dot, since that section is not
+  named after a state. A space the person named something other
+  than its folder shows the real folder name in the same quiet badge, beside the
+  branch's, in the sheet; the sidebar row keeps the branch alone. The sheet
+  draws the same row language at dialog scale: a 20 px mark, a 13 px name with
+  its badges hard against it, the `↑ahead`/`↓behind` ticks at their own width,
+  and a pin/status slot at the row's end, in 36 px rows with a 9 px radius. The
+  three marks are the sidebar's, not one colour reused: the row the keyboard is
+  on takes the accent wash and nothing else — no border, so moving between rows
+  never nudges their text; the focused agent keeps the neutral `selected` fill;
+  the active place keeps the 2 px spine, and its neutral fill only when no agent
+  inside it has the window. Its sections lead with a
+  5 px state dot (blocked, done, working, idle, pinned), a count pill and a
+  hairline; the search well is a 42 px field with an accent ring while it has
+  the keyboard.
 - The header is a live summary: how many spaces, then one clickable chip per
   state that has something in it (`2 need you`, `1 working`). A chip is also the
   filter it names, so the fastest way to the blocked work is one click and Enter.
