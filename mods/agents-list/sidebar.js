@@ -2157,6 +2157,7 @@ const when = this.since(a);
     // Groups in list order: spaces (grouped) or priority sections. Agents of a
     // space are next to each other in agents(), so neighbours make a group.
     let rows;
+    let onlyPinnedHeader = false;
     {
       // The default spaces list's rows (avatar, name as given, git tail, drag to
       // reorder, right-click menu) with the find sheet's tree under them: a section
@@ -2646,6 +2647,8 @@ const when = this.since(a);
       const out = [];
       const order = [];
       const sections = new Set();
+      // The one Pinned header this list can shed when Pinned is all there is.
+      let pinnedHeader = null, pinnedHeaderId = null, pinnedHeaderAt = -1;
       const emitSpace = (s, depth, sect, places = null) => {
         const kids = kidsOf.get(s.id) ?? [];
         const id = `sp-${s.id}`;
@@ -2848,7 +2851,9 @@ const when = this.since(a);
         const pins = pinsNow.filter(({ p }) => (p.machine ?? null) === m);
         if (pins.length) {
           const id = manyMachines ? `${mid}-pinned` : "sec-pinned";
-          out.push(sectionHeader(id, "Pinned", "accent", pins.length));
+          const header = sectionHeader(id, "Pinned", "accent", pins.length);
+          if (!pinnedHeader) { pinnedHeader = header; pinnedHeaderId = id; pinnedHeaderAt = out.length; }
+          out.push(header);
           if (!this.folded.has(id)) {
             // The live places of this ribbon, in the pin order the rows are
             // drawn: the drag's line and the step's neighbours read this, never
@@ -2908,6 +2913,15 @@ const when = this.since(a);
         }
       }
       this.publishOrder(order);
+      // With every place pinned, the Pinned section is the whole list: its
+      // header would only repeat the fixed "Spaces" one, so it goes and the
+      // fixed header carries its activity readout instead. Unpin anything and
+      // the section header comes back on its own.
+      if (!manyMachines && pinnedHeader && [...sections].every((id) => id === pinnedHeaderId)) {
+        out.splice(pinnedHeaderAt, 1);
+        for (const e of this.entries) if (e.at > pinnedHeaderAt) e.at -= 1;
+        onlyPinnedHeader = true;
+      }
       rows = out;
     }
     // The key shown on New space is the binding the person actually has; the
@@ -2943,10 +2957,9 @@ const when = this.since(a);
             .flex_none()
             .gap(7)
             .items_center()
-            .border_b(0.5)
-            .border_color(wash(t.foreground, "16"))
             .child(div().flex_none().text_size(12).text_color(this.kbPaint ? t.accent : t.dim).child("Spaces"))
             .when(roomy, (el) => el.child(countPill(t, this.spaceCount ?? frameCache("spaces", spaces).length)))
+            .when(onlyPinnedHeader, (el) => el.child(activityReadout(t)))
             .child(div().flex_1())
             .child(this.iconButton(t, "spaces-new", "mods/icons/plus.svg", "New space", () => this.newSpace(), 13)),
         )
@@ -2971,7 +2984,7 @@ const when = this.since(a);
             .child(svg("mods/icons/plus.svg").size(12))
             .child(div().text_size(12).font_medium().child("New space"))
             .when(Boolean(newKey) && this.hoverRow === "empty-new-space", (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(newKey))))]
-        : rows, "spaces", { padTop: 3, padBottom: 3 }));
+        : rows, "spaces", { padTop: onlyPinnedHeader ? 0 : 3, padBottom: 3 }));
     } finally { endPaint(); }
   }
 }

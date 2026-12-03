@@ -24,10 +24,11 @@ window edge is its edge), not resizable by its edge — it collapses instead.
   right — which opens the find sheet, then one 28 px button that hides the
   sidebar. The pill and the button stop the press, so a click stays a click.
 - **The list header** (top, 2.15 weight, min 90 px): a 40 px row — 6 px above the
-  label, 5 below, a hairline under it — with a `9.5 px` semibold
-  muted `Spaces` (or `Agents`, depending on the grouping) label, a count pill,
-  and one 28 px `+` button — new space, with a tooltip and no text. There is no
-  sort control: the list has one view.
+  label, 5 below — with a `9.5 px` semibold muted `Spaces` label, a count pill,
+  and one 28 px `+` button — new space, with a tooltip and no text. It carries no
+  hairline of its own and no sort control: the list has one view. When every
+  place is pinned, the Pinned section has no header either; the fixed row takes
+  its activity readout instead.
   Under it, status groups: each header
   is 27 px with 6 px above — a status dot, a `9.5 px` semibold label, a count
   pill and a hairline, with a chevron to fold the group. Rows are 30 px: a 20 px
@@ -101,7 +102,7 @@ makes is kept.
 
 The whole window has no title bar; on macOS the traffic lights sit at (12, 16).
 The sidebar's chrome drags the window, while its rows and buttons stop the
-press so a click stays a click. The hairlines — the sidebar header's lower edge,
+press so a click stays a click. The hairlines — the sidebar top row's lower edge,
 the command bar's lower edge, the footer's upper edge and the two vertical
 dividers — are half a pixel wide and washed from the foreground at a low alpha,
 so they say where the regions meet without drawing attention to themselves.
@@ -250,7 +251,9 @@ focus where it was — and a press inside brings it back. Opening a row does not
 pull focus back to the pane that was current: the action's own focus stands.
 
 Each section ribbon is an 11 px medium label in the default UI font, title
-case ("Pinned", "Needs you") and its count. Other ribbons carry a hairline; the Pinned ribbon ends
+case ("Pinned", "Needs you") and its count. When Pinned is the only section it
+loses the header and its readout moves into the fixed Spaces row. Other ribbons
+carry a hairline; the Pinned ribbon ends
 with the activity readout from the old command bar: a `blocked` chip, a spinner
 with the working count, a `done` dot with its count, or "All clear". It does not
 fold. Other ribbons end with a chevron that appears on hover; a folded space says

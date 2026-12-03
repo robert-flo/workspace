@@ -58,7 +58,9 @@ Terminology used in this file:
 - **Unpinned is the default**: exited means gone. A pin is the deliberate exception, not
   a second kind of space.
 - `Ctrl+P` toggles a pin on the row under the keyboard (both views). Pinned places sit in
-  their own block **first**, in their own order, above the rest.
+  their own block **first**, in their own order, above the rest. When it is the only
+  block, it draws no header of its own: the fixed Spaces row carries its activity
+  readout instead.
 - **A pin fixes the place's name.** A pinned row keeps the name it was pinned with — the
   pin's own name, else the folder it names — wherever its shell `cd`s afterwards: pinned in
   `laravel`, gone into `laravel/go-framework`, it still reads `laravel`. An **unpinned**
