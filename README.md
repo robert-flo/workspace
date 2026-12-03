@@ -66,7 +66,7 @@ beside it hides the sidebar, which reappears at the width it remembered.
   place it made, so it never sits over the new space with an old list.
 - **Pins first**, then the rest. Click a row to go there, right-click for its
   menu.
-- **Settings > Look.** This layout's own choices: pane gaps (off, 4, 8 or 12),
+- **Settings > Look.** This layout's own choices: pane gaps (off by default, a 1 px seam; 4, 8 or 12 open it),
   space marks (a colour chip or the lettered tile, in the sidebar, the sheet and the bar) and helpers (shown or folded).
 - **A bar of its own.** When a list outgrows its box, a 3 px accent thumb runs
   down its edge — no track, 4 px under the pointer — and the keyboard keeps its

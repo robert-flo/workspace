@@ -2961,14 +2961,17 @@ const when = this.since(a);
       .child(
           h_flex()
             .px(11)
-            .h(40)
-            .pt(6)
-            .pb(5)
+            .h(38)
+            .pt(3)
+            .pb(4)
             .flex_none()
             .gap(7)
             .items_center()
             .child(div().flex_none().text_size(12).text_color(this.kbPaint ? t.accent : t.dim).child("Spaces"))
-            .when(roomy, (el) => el.child(countPill(t, this.spaceCount ?? frameCache("spaces", spaces).length)))
+            // The total is context, not a badge: a quiet number beside the
+            // label, leaving the pills for the counts that need a tone.
+            .when(roomy, (el) => el.child(div().flex_none().text_size(10).text_color(t.dim)
+              .child(String(this.spaceCount ?? frameCache("spaces", spaces).length))))
             .when(onlyPinnedHeader, (el) => el.child(activityReadout(t)))
             .child(div().flex_1())
             .child(this.iconButton(t, "spaces-new", "mods/icons/plus.svg", "New space", () => this.newSpace(), 13)),
@@ -2994,7 +2997,7 @@ const when = this.since(a);
             .child(svg("mods/icons/plus.svg").size(12))
             .child(div().text_size(12).font_medium().child("New space"))
             .when(Boolean(newKey) && this.hoverRow === "empty-new-space", (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(newKey))))]
-        : rows, "spaces", { padTop: onlyPinnedHeader ? 0 : 3, padBottom: 3 }));
+        : rows, "spaces", { padTop: onlyPinnedHeader ? 0 : 2, padBottom: 3 }));
     } finally { endPaint(); }
   }
 }

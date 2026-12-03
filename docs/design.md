@@ -57,10 +57,15 @@ window, but its rows and buttons stop the press so a click stays a click.
 ## Elevation & Depth
 
 A half-pixel, low-alpha hairline and a soft shadow are the whole depth language.
-Focus is carried by the pane border alone; unfocused panes keep their text at
-full strength. Hairlines are washed from the foreground so they stay quiet on
-every surface. A selected row is a wash, never a border: changing the selection
-must not move the row's text by a pixel.
+Focus is carried by the active tab, and inside a split by a half-pixel `accent`
+ring on the focused pane. Every pane is an 11 px rounded card cut smoothly by
+the app, and the ring follows that curve. Its resting border is the same half-pixel in the pane's
+background, so gaining focus never moves or reflows the text, and nothing dims.
+Split panes are joined by a 1 px seam where the `chrome` field shows through —
+the default's divider, never a gutter. Hairlines are either the
+theme's `border` (the sidebar/work divider) or a low-alpha foreground wash (the
+find sheet's section rules), so they stay quiet on every surface. A selected row is a wash, never a border:
+changing the selection must not move the row's text by a pixel.
 
 ## Shapes
 

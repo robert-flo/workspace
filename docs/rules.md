@@ -201,6 +201,10 @@ Terminology used in this file:
   (Off / 4 / 8 / 12, Off by default), **Space marks** (Color / Letter, Color by
   default) and **Helpers** (Show / Folded, Show by default). No choice may be
   honoured in one view only; the mods read them from `layoutOptions()` in render.
+- Every pane is an 11 px rounded card separated by the 1 px `chrome` seam. Focus
+  is a half-pixel `accent` ring on the focused card, following its corners; the
+  resting border is the same width in the pane background, so focus never moves
+  text, nothing dims, and a lone pane has no ring.
 - Read colours from `theme()`, write sizes in px at **zoom 1** (the app scales them), and
   take fonts and terminal metrics from the layout/settings. Never hardcode a font family,
   a hex colour, or a window-pixel size that assumes the current zoom.
@@ -283,7 +287,8 @@ herdr-app check mods/worktrees
   new-space row remains (the empty list), its bound key is plain dim text on
   hover/focus, not a permanent keycap. The sheet's header is the exception: it shows
   the binding as a keycap. Both views read the same keymap for that hint.
-- Counts use one pill in both views. A space is tagged with the find sheet's quiet
+- Row and group counts use one pill in both views; the sidebar's total is quiet
+  text beside `Spaces`, not a badge. A space is tagged with the find sheet's quiet
   badge, never grey leftover text: the branch when the branch says something the name
   does not (the sidebar's only badge), and the real folder name beside it in the
   sheet, where there is room for both — or when a pinned place's shell has moved into

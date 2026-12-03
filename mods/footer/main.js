@@ -223,8 +223,6 @@ export default class Status extends View {
         .gap(4)
         .items_center()
         .bg(t.chrome)
-        .border_t(0.5)
-        .border_color(wash(t.foreground, "16"))
         .text_size(11)
         .text_color(t.muted)
         .on_mouse_down("right", (_e, cx) => {

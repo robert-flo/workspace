@@ -25,9 +25,9 @@ window edge is its edge), not resizable by its edge — it collapses instead.
   sidebar. The key hint is quiet text, not a keycap. Under 240 px the label
   becomes "Search"; below 200 px the hint goes too and the pill keeps the label.
   The pill and the button stop the press, so a click stays a click.
-- **The list header** (top, 2.15 weight, min 90 px): a 40 px row — 6 px above the
-  label, 5 below — with a `9.5 px` semibold muted `Spaces` label, a count pill,
-  and one 28 px `+` button — new space, with a tooltip and no text. It carries no
+- **The list header** (top, 2.15 weight, min 90 px): a 38 px row — 3 px above the
+  label, 4 below — with a 12 px muted `Spaces` label, a quiet 10 px count beside
+  it, and one 28 px `+` button — new space, with a tooltip and no text. It carries no
   hairline of its own and no sort control: the list has one view. When every
   place is pinned, the Pinned section has no header either; the fixed row takes
   its activity readout instead.
@@ -40,7 +40,7 @@ window edge is its edge), not resizable by its edge — it collapses instead.
 - **No terminals list.** Every terminal is already on screen as a pane; the
   sidebar gives its whole height to the spaces and agents list. Files and
   Changes moved to the command bar.
-- **The footer**, 32 px, `chrome` background with a hairline above: a 20 px
+- **The footer**, 32 px, `chrome` background: a 20 px
   monitor/server tile and the machine's name at `11.5 px` on the left, the
   command palette and a gear on the right, 28 px each.
 - **A bar of its own.** When a list outgrows its box, a 3 px `accent` thumb sits
@@ -50,7 +50,7 @@ window edge is its edge), not resizable by its edge — it collapses instead.
   thumb is the mod's. Reaching a row from the keyboard sums each row's measured
   height (`reveal`).
 
-**The command bar**, 46 px, `chrome` background with a hairline under it,
+**The command bar**, 46 px, `chrome` background,
 drags the window. Left: the space's own mark — the theme-coloured chip, or the
 lettered tile in Settings > Look — and the space's name. Then the space's
 tabs, drawn as folder tabs: 35 px tall, flush with the bar's lower edge,
@@ -70,14 +70,21 @@ sidebar's top row (with the sidebar hidden, the bar's left edge shows the mark
 and a button that brings it back). Every colour is read from `theme()`, so the bar
 follows the Omarchy theme and both appearances.
 
-**The work area**, `canvas` background, 8 px padding and 8 px gaps: the active
-tab as cards — 11 px radius, 1 px `background` at rest and `accent` while the
-pane has the keyboard, so focus never shifts the terminal and an unfocused pane
-has no drawn frame; `background` fill, a 1 px base pane seam (Off in Settings >
-Look is that hairline, 4/8/12 open it), framed even when the tab has a single
-pane, with a soft shadow under the group and along the sidebar's edge.
-Focus is shown by the border alone — unfocused terminals keep their text at full
-strength. Terminal text sits 6 px from
+**The work area**, `chrome` background — the same field as the command bar — no
+top gap and 8 px side/bottom margins: the `main` block paints `chrome` and the
+active tab's every pane is an 11 px rounded card cut by the pane style's
+`corners` (outside `chrome`), `background` fill, no drawn border. Split panes are
+joined by a 1 px seam of the chrome showing through — the default's quiet
+divider, with no gutter (4/8/12 in Settings > Look only widen the seam), framed
+even when the tab has a single pane, with the sidebar's soft edge as the only
+shadow. The card meets the tab bar, its curves are cut smooth by the app, and
+the 8 px bottom strip closes the window.
+Focus is marked without a frame: the active tab is the same `background` as the
+card, and in a split the focused pane takes a half-pixel `accent` ring that
+follows its rounded card. The ring's resting border is the same half-pixel in
+the pane's `background`, so
+gaining focus never moves or reflows the terminal, nothing dims, and a lone pane
+shows no ring at all. Terminal text sits 6 px from
 the top and 18 px from the side, at 1.15 line height. Every pane also carries a
 `glass-pane` header, 5000 px tall: a 32 px strip in `surface` with a hairline
 under it shows the program's tile, its
@@ -97,7 +104,8 @@ and a button beside it brings the sidebar back at its last width.
 Agent activity lives on the Pinned header, not in the bar.
 **Settings > Look.** The layout declares three choices of its own: **Pane gaps**
 (Off / 4 / 8 / 12, Off by default), **Space marks** (Color / Letter, Color by
-default) and **Helpers** (Show / Folded, Show by default). Pane gaps patches the
+default) and **Helpers** (Show / Folded, Show by default). Off leaves the 1 px
+seam; the others open the gap and round every pane. Pane gaps patches the
 pane frame's gap through the layout's `set` map; the other two are read live by
 the sidebar and its find sheet (`layoutOptions()`), so the marks change in both
 views — and in the bar's identity — without a restart, and a fold the person
@@ -105,10 +113,10 @@ makes is kept.
 
 The whole window has no title bar; on macOS the traffic lights sit at (12, 16).
 The sidebar's chrome drags the window, while its rows and buttons stop the
-press so a click stays a click. The hairlines — the sidebar top row's lower edge,
-the command bar's lower edge, the footer's upper edge and the two vertical
-dividers — are half a pixel wide and washed from the foreground at a low alpha,
-so they say where the regions meet without drawing attention to themselves.
+press so a click stays a click. The sidebar's three parts are cut by no horizontal rule: the top row, list and
+footer share one `chrome` field. The one vertical divider between the sidebar
+and the work area is half a pixel of the theme's `border`, enough to say where
+the regions meet without drawing attention to itself.
 
 **Visual system.** The bar is 46 px with 35 px tabs, rows and controls sit on a
 4 px grid at
@@ -169,7 +177,7 @@ than as five buttons. The agent the window is in is the one filled row; its
 space keeps the 2 px spine and accent ring but drops its own fill, so parent and
 current row read as a pair instead of two filled blocks.
 
-**Counts mean spaces.** The sidebar's header pill and the sheet's subtitle count
+**Counts mean spaces.** The sidebar's header count and the sheet's subtitle count
 places to work — never agents, never the worktrees hung under their repo — so the
 number matches the spaces you can name (a worktree space is drawn under its
 checkout and is not counted again). A pin is a place on the same terms: a pinned
@@ -431,7 +439,7 @@ and offers to make one.
 The layout, `layouts/workspace.json` (a clone of Herdr's `main`, 0.1.14):
 
 ```
-row root                     background canvas · theme {light,dark: omarchy}
+row root                     background chrome · theme {light,dark: omarchy}
                              terminal_padding [6,18] · titlebar none
                              traffic_lights [12,16]
 ├─ column sidebar            223 px · min 160 · max 480 · background chrome ·
@@ -441,14 +449,17 @@ row root                     background canvas · theme {light,dark: omarchy}
 │  └─ block sidebar-footer   mod footer · 32 px · window_drag
 └─ column work               resizable false
    ├─ block command-bar      mod command-bar · 46 px · window_drag
-   └─ row work-body          padding 8 · gap 8
-      ├─ block main          tab active · pane {radius 11, gap 1, border 1,
-      │                      border background, focus accent, lone true,
-      │                      header glass-pane 5000 hover}
-      └─ column panel        368 px · min 280 · max 900 · hidden
-         └─ stack panel-body active files
-            ├─ block files   mod files (Herdr's)
-            └─ block changes mod changes (Herdr's)
+   ├─ row work-body          padding [0,8] · gap 8
+   │  ├─ block main          tab active · background chrome ·
+   │  │                      pane {gap 1, lone true, border 0.5 background,
+   │  │                      focus 0.5 accent, focus_lone false,
+   │  │                      corners 11 outside chrome,
+   │  │                      header glass-pane 5000 hover}
+   │  └─ column panel        368 px · min 280 · max 900 · hidden
+   │     └─ stack panel-body active changes
+   │        ├─ block files   mod files (Herdr's)
+   │        └─ block changes mod changes (Herdr's)
+   └─ row work-bottom        8 px
 ```
 
 Mods, all `"place": "none"` (the layout decides where they draw):
@@ -486,6 +497,11 @@ so read the file, never a copy of its hex values.
 
 ## Watch out
 
+- **Round panes with `corners`, not `radius`.** The pane style's `corners` cut
+  is anti-aliased and smooth; the frame `radius` clips with a hard, aliased edge
+  that reads as sharp, especially on a 1 px seam. The tab block must paint the
+  `outside` colour itself (`main` is `chrome` here) or the pane corners are
+  ignored.
 - **Ids are the contract.** `sidebar`, `agents`, `terminals`, `sidebar-footer`,
   `main`, `panel`, `panel-body`, `work-body`, `sidebar-lists` are all found by id
   from mods. Renaming one silently drops a panel or the flip half.
