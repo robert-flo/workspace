@@ -1082,7 +1082,7 @@ export class Palette extends Workspace {
             cx.notify();
           })
           .when(s.active, (el) => el.child(div().absolute().left(0).top(7).bottom(7).w(2).rounded(1).bg(t.accent)))
-          .when(Boolean(r.depth), (el) => el.child(div().w(10).flex_none().text_size(11).text_color(wash(t.muted, "cc")).child("↳")))
+          .when(Boolean(r.depth) && !this.isWorktree(s), (el) => el.child(div().w(10).flex_none().text_size(11).text_color(wash(t.muted, "cc")).child("↳")))
           // A worktree space reads as a branch, not as a space of its own.
           .when(!this.isWorktree(s), (el) => el.child(this.avatar(t, s, Boolean(r.inPins), shown)
             .when(s.active, (a) => a.border_color(wash(t.accent, "b0")))))
@@ -1146,7 +1146,6 @@ export class Palette extends Workspace {
           .hover((x) => x.bg(t.hover))
           .when(removal?.status === "removing", (el) => el.opacity(0.7))
           .on_click(() => this.openRow(this.paletteRow(r)))
-          .when(Boolean(r.depth), (el) => el.child(div().w(10).flex_none().text_size(11).text_color(wash(t.muted, "cc")).child("↳")))
           .child(div().w(20).flex_none().flex().items_center().justify_center()
             .child(svg("mods/icons/branch.svg").size(12).flex_none().text_color(t.muted)))
           .child(this.label(c.branch ?? c.path.split("/").pop(), t, 13, t.muted, false, false).max_w(230))
