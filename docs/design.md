@@ -21,7 +21,7 @@ typography:
 rounded:
   chip: 4px
   control: 8px
-  card: 12px
+  card: 11px
 ---
 
 ## Overview

@@ -70,14 +70,15 @@ sidebar's top row (with the sidebar hidden, the bar's left edge shows the mark
 and a button that brings it back). Every colour is read from `theme()`, so the bar
 follows the Omarchy theme and both appearances.
 
-**The work area**, `canvas` background, 10 px padding and 10 px gaps: the active
-tab as cards — 12 px radius, 1 px `border` (the same 1 px in `accent` while the
-pane has the keyboard, so focus never shifts the terminal), `background` fill,
-the pane gap from Settings > Look (Off by default, so panes sit flush), framed
-even when the tab has a single pane, with a soft shadow under the group and along the sidebar's edge.
+**The work area**, `canvas` background, 8 px padding and 8 px gaps: the active
+tab as cards — 11 px radius, 1 px `background` at rest and `accent` while the
+pane has the keyboard, so focus never shifts the terminal and an unfocused pane
+has no drawn frame; `background` fill, a 1 px base pane seam (Off in Settings >
+Look is that hairline, 4/8/12 open it), framed even when the tab has a single
+pane, with a soft shadow under the group and along the sidebar's edge.
 Focus is shown by the border alone — unfocused terminals keep their text at full
-strength. Terminal text sits 16 px from
-the top and 14 px from the side, at 1.15 line height. Every pane also carries a
+strength. Terminal text sits 6 px from
+the top and 18 px from the side, at 1.15 line height. Every pane also carries a
 `glass-pane` header, 5000 px tall: a 32 px strip in `surface` with a hairline
 under it shows the program's tile, its
 name, its folder and its state, plus split, zoom and close buttons. The rest
@@ -114,7 +115,7 @@ so they say where the regions meet without drawing attention to themselves.
 28 px, and text uses only 10 / 11 / 12 / 13 px. Icons are Herdr's own set,
 copied whole into `mods/icons` from the app's `workspace-chrome`; refreshing
 them after a Herdr update is one copy, never a redraw.
-Corners are 4 px for chips, 8 px for controls and rows, 12 px for cards — the
+Corners are 4 px for chips, 8 px for controls and rows, 11 px for cards — the
 sidebar keeps its older, subtler 5 / 6 / 7 px radii. A space is marked by a
 colour chip by default (9 px, gently rounded, in the theme's palette); Settings
 > Look switches it to the lettered tile, whose white initials sit on its solid
@@ -431,7 +432,7 @@ The layout, `layouts/workspace.json` (a clone of Herdr's `main`, 0.1.14):
 
 ```
 row root                     background canvas · theme {light,dark: omarchy}
-                             terminal_padding [16,14] · titlebar none
+                             terminal_padding [6,18] · titlebar none
                              traffic_lights [12,16]
 ├─ column sidebar            223 px · min 160 · max 480 · background chrome ·
 │  │                         resizable false
@@ -440,9 +441,9 @@ row root                     background canvas · theme {light,dark: omarchy}
 │  └─ block sidebar-footer   mod footer · 32 px · window_drag
 └─ column work               resizable false
    ├─ block command-bar      mod command-bar · 46 px · window_drag
-   └─ row work-body          padding 10 · gap 10
-      ├─ block main          tab active · pane {radius 12, gap 0, border 1,
-      │                      focus accent, background, lone true,
+   └─ row work-body          padding 8 · gap 8
+      ├─ block main          tab active · pane {radius 11, gap 1, border 1,
+      │                      border background, focus accent, lone true,
       │                      header glass-pane 5000 hover}
       └─ column panel        368 px · min 280 · max 900 · hidden
          └─ stack panel-body active files

@@ -91,14 +91,14 @@
                   "background": "background",
                   "border": {
                     "width": 1,
-                    "color": "border"
+                    "color": "background"
                   },
                   "focus": {
                     "width": 1,
                     "color": "accent"
                   },
-                  "radius": 12,
-                  "gap": 0,
+                  "radius": 11,
+                  "gap": 1,
                   "lone": true,
                   "header": {
                     "content": {
@@ -145,8 +145,8 @@
               "hidden": true
             }
           ],
-          "padding": 10,
-          "gap": 10
+          "padding": 8,
+          "gap": 8
         }
       ],
       "resizable": false
@@ -158,8 +158,8 @@
     "dark": "omarchy"
   },
   "terminal_padding": [
-    16,
-    14
+    6,
+    18
   ],
   "titlebar": "none",
   "traffic_lights": [
