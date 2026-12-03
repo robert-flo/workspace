@@ -87,8 +87,8 @@ export const keycap = (t, label, tone = t.muted) => div().flex_none().h(18).px(5
 // being cut off against them.
 export const placeBadge = (t, tag, kind = null, max = 130) => div().flex_none().max_w(max).pl(4).pr(5).h(17).rounded(4)
   .bg(wash(t.foreground, "0c")).flex().items_center().gap(3)
-  .when(kind === "branch", (el) => el.child(svg("mods/workspace-chrome/branch.svg").size(10).flex_none().text_color(t.muted)))
-  .when(kind === "repo", (el) => el.child(svg("mods/workspace-chrome/folder.svg").size(10).flex_none().text_color(t.muted)))
+  .when(kind === "branch", (el) => el.child(svg("mods/icons/branch.svg").size(10).flex_none().text_color(t.muted)))
+  .when(kind === "repo", (el) => el.child(svg("mods/icons/folder.svg").size(10).flex_none().text_color(t.muted)))
   .child(div().min_w(0).truncate().text_size(10).text_color(wash(t.muted, "cc")).child(tag));
 
 // The query, drawn where it lands. A match keeps the row's colour and takes the
@@ -208,6 +208,14 @@ export function spaceColor(t, p) {
   if (p.name === "~") return t.dim;
   const c = spaceColors()[p.id] ?? PROJECT_COLORS[0];
   return c.startsWith("#") ? c : (MARK[c] ?? t[c]);
+}
+
+// A colour mark keeps the theme's own colour, as the app's default list does;
+// only the lettered tile needs a strong fill for its white initial.
+export function spaceDot(t, p) {
+  if (p.name === "~") return t.dim;
+  const c = spaceColors()[p.id] ?? PROJECT_COLORS[0];
+  return c.startsWith("#") ? c : (t[c] ?? MARK[c]);
 }
 
 // The key bound to a command, for an action row ("ctrl-shift-n" -> "Ctrl+Shift+N").

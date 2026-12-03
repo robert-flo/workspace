@@ -9,13 +9,15 @@ is the mechanics. If the code and this file disagree, stop and ask — do not pi
 - It is **one layout** (`layouts/workspace.json`). The sidebar has **two states**: shown
   at the width it remembers (268 px by default), or hidden. There is no compact rail.
   Switching states must never restart a mod, reset a list, or lose a selection.
-- **shown** — the sidebar plus the 40 px command bar. It is not resizable; its width comes
-  from `shared("sidebar.width")`. A remembered width below 160 px is ignored when showing,
-  so an old rail width can never open a squeezed full list.
-- **hidden** — the command bar only. Every layout key still works from the bar (it stays
-  mounted); the sidebar being gone must not disable a command.
-- `Ctrl+Shift+B` toggles shown ↔ hidden; the command bar's sidebar button does the same and
-  shows which state is current. `Alt+B` puts the keyboard in the sidebar and takes it back,
+- **shown** — the sidebar, whose 46 px top row carries the Herdr mark, the find-sheet
+  pill and the button that hides it, plus the 46 px command bar. The sidebar is not
+  resizable; its width comes from `shared("sidebar.width")`. A remembered width below
+  160 px is ignored when showing, so an old rail width can never open a squeezed full list.
+- **hidden** — the command bar only, with the mark and a button that brings the sidebar
+  back at its left edge. Every layout key still works from the bar (it stays mounted);
+  the sidebar being gone must not disable a command.
+- `Ctrl+Shift+B` toggles shown ↔ hidden; the sidebar's top row hides it, and the bar's
+  left-edge button restores it. `Alt+B` puts the keyboard in the sidebar and takes it back,
   opening the sidebar if it is hidden. Focus never resizes a sidebar that is already shown:
   it keeps the width it has, and only a hidden one is reopened at the remembered width.
 - The **find sheet** (`Alt+F`) exists in both states. It must never depend on the sidebar
@@ -183,6 +185,10 @@ Terminology used in this file:
 - **A settings change must land across the whole setup at once** — sidebar, find sheet,
   command bar, pane chrome, terminals, dialogs and overlays — with no restart and no
   layout switch. Changing the font size must not leave one panel at the old size.
+- The layout's own choices live in its `options` and are read live: **Pane gaps**
+  (Off / 4 / 8 / 12, Off by default), **Space marks** (Color / Letter, Color by
+  default) and **Helpers** (Show / Folded, Show by default). No choice may be
+  honoured in one view only; the mods read them from `layoutOptions()` in render.
 - Read colours from `theme()`, write sizes in px at **zoom 1** (the app scales them), and
   take fonts and terminal metrics from the layout/settings. Never hardcode a font family,
   a hex colour, or a window-pixel size that assumes the current zoom.
@@ -226,7 +232,7 @@ Terminology used in this file:
 | A place's name (pin vs live folder, worktree branch) | `mods/agents-list/workspace-engine.js` (`spaceName`), mirrored by `mods/command-bar/main.js` |
 | Sidebar drawing and its keyboard | `mods/agents-list/sidebar.js` |
 | Find sheet drawing and its keyboard | `mods/agents-list/palette.js` |
-| Sidebar visibility and its control | `mods/command-bar/main.js` |
+| Sidebar visibility and its control | `mods/sidebar-top/main.js` (hide), `mods/command-bar/main.js` (restore) |
 | Hover-to-focus and the pane header | `mods/glass-pane/main.js` |
 | Settings and look | `settings.json`, the layout root's look fields, `themes/` |
 | Bindings | `keys.json`, `docs/bindings.md` |
@@ -237,6 +243,7 @@ Verify a change with:
 ```sh
 node tests/*.test.mjs
 herdr-app check mods/agents-list
+herdr-app check mods/sidebar-top
 herdr-app check mods/command-bar
 herdr-app check mods/glass-pane
 herdr-app check mods/worktrees
@@ -245,7 +252,7 @@ herdr-app check mods/worktrees
 ## 14. Row controls and status
 
 - **An agent click highlights the agent.** Clicking an agent row focuses its terminal and
-  the filled selection marker moves to that agent row in both list styles. Its space or
+  the filled selection marker moves to that agent row in both views. Its space or
   worktree may keep a spine and heavier name to show where it sits, but must not keep the
   filled highlight on its own. Never leave the parent row marked while the agent the person
   clicked is unmarked.
@@ -260,8 +267,9 @@ herdr-app check mods/worktrees
 - Fold chevrons are **quiet until needed**: they appear on the hovered or keyboard-focused
   row, never on every row at rest. A fold must not also select or open its space, worktree
   or agent — the button stops both the press and the matching release.
-- The New space row shows its bound key as plain dim text on hover/focus, not a permanent
-  keycap. Both views read the same keymap for that hint.
+- The header's New space button is a `+` with a tooltip, never a text row; where a
+  new-space row remains (the empty list, the sheet), its bound key is plain dim text on
+  hover/focus, not a permanent keycap. Both views read the same keymap for that hint.
 - Counts use one pill in both views. A space is tagged with the find sheet's quiet
   badge, never grey leftover text: the branch when the branch says something the name
   does not; the real folder name when the person named the space something else, or when

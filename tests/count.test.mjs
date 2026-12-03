@@ -112,9 +112,9 @@ check("the sheet's space label takes the slack before its pin marker",
   /\.child\(this\.label\(shown,/.test(row) && /flex_1/.test(palette.slice(palette.indexOf("  label("), palette.indexOf("  kidsOf("))),
   "Palette.label must flex, so the marker ends the row");
 
-check("both list styles fill the focused agent row",
-  (sidebar.match(/\.when\(a\.focused, \(el\) => el\.bg\(t\.selected\)\)/g) ?? []).length === 2,
-  "the focused agent must be the highlight, in the default view too");
+check("the sidebar fills the focused agent row",
+  (sidebar.match(/\.when\(a\.focused, \(el\) => el\.bg\(t\.selected\)\)/g) ?? []).length === 1,
+  "the focused agent must be the highlight in the tree");
 check("the active space keeps its spine but drops its fill when an agent inside is focused",
   /s\.active && !focusedIn\(s\)/.test(sidebar));
 

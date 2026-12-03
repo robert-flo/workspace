@@ -116,7 +116,8 @@ check("Ctrl+Shift+B is this layout's, not Herdr's global",
 check("the footer still hands a rebound Ctrl+J/K to the sidebar",
   /else if \(shared\("sidebar\.kb"\)\)\s*setShared\("sidebar\.move"/.test(foot));
 check("a sub-agent fold is painted with the theme it closes over",
-  /plainFold\(t, a, subs, show = true\)/.test(side) && /this\.plainFold\(t, a, subs, foldShown\)/.test(side));
+  /const fold = \(a, subs\) => \{[\s\S]{0,400}text_color\(open \? t\.muted : \(t\[top\] \?\? t\.muted\)\)/.test(side)
+  && /\.child\(fold\(a, subs\)\)/.test(side));
 check("folding a space stops the release, so it never opens the space",
   /\.on_mouse_up\("left", \(_e, cx\) => cx\.stop_propagation\(\)\)[\s\S]{0,120}chevron-\$\{open \? "down"/.test(side));
 check("an agent row never focuses a missing pane",

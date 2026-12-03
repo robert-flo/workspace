@@ -104,7 +104,7 @@ export default class GlassPane extends View {
             el.child(div().flex_1().truncate().text_color(t.dim).child(place)))
           .when(!Boolean(place), (el) => el.child(div().flex_1()))
           .when(st === "working", (el) =>
-            el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
+            el.child(svg("mods/icons/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
           .when(st === "blocked", (el) =>
             el.child(div().flex_none().px(7).h(20).flex().items_center().rounded(8).bg(wash(t.blocked, "26")).text_size(10).font_semibold().text_color(t.blocked).child("Needs you").loop("opacity", { from: 0.62, to: 1, period: 1600 })))
           .when(st === "done", (el) => el.child(div().size(7).flex_none().rounded_full().bg(t.done)))

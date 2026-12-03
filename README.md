@@ -1,7 +1,8 @@
 # Herdr Workspace
 
-A [Herdr](https://herdr.dev) window with no tab bar, driven entirely from the
-keyboard: every action has a key, from anywhere in the window.
+A [Herdr](https://herdr.dev) window driven entirely from the keyboard: folder
+tabs in a quiet command bar, the Herdr mark and the find sheet at the top left,
+and every action on a key, from anywhere in the window.
 
 ![Herdr Workspace](preview.png?v=4)
 
@@ -38,19 +39,16 @@ the keyboard is on.
 
 ## The sidebar
 
-The upgraded sidebar: `AGENTS` above `TERMINALS` in one 268 px column — drag
-its edge between 44 and 480 px.
+The mark and the find-sheet pill at the top, then spaces and agents in one
+268 px column. The pill reads "Search anything" and carries `alt F`; the button
+beside it hides the sidebar, which reappears at the width it remembered.
 
 - **Agents, by what they need.** Groups run Needs you → Done → Working → Idle,
-  each with a count and a chevron that folds it; the sort button also offers
-  *Grouped by space* and *Spaces with agents*. Rows carry the program's mark,
+  each with a count and a chevron that folds it. Rows carry the program's mark,
   the agent's name, its space, how long it has been in that state and a status
   mark, and a sub-agent sits under the agent that started it. Other machines
   get their own foldable header with its connection state, and a machine that
   needs a login says the command to run.
-- **Terminals.** Every terminal of the shown space with its program's mark, its
-  title, the tab it lives in when there is more than one, and a status dot.
-  `Files` and `Changes` open those panels; `+` starts a tab.
 - **Worktrees.** Nested under their repo with branch, ahead/behind and
   uncommitted marks; the row's menu makes, opens and removes them.
 - **New space is a place.** Made while you are in a worktree it starts in the
@@ -59,15 +57,28 @@ its edge between 44 and 480 px.
   place it made, so it never sits over the new space with an old list.
 - **Pins first**, then the rest. Click a row to go there, right-click for its
   menu.
+- **Settings > Look.** This layout's own choices: pane gaps (off, 4, 8 or 12),
+  space marks (a colour chip or the lettered tile, in the sidebar, the sheet and the bar) and helpers (shown or folded).
 - **A bar of its own.** When a list outgrows its box, a 3 px accent thumb runs
   down its edge — no track, 4 px under the pointer — and the keyboard keeps its
   row on screen.
 
-**Sidebar or hidden.** `Ctrl+Shift+B` hides the sidebar and shows it again at
-its remembered width; there is no compact rail. The layout's keys stay on the
-always-mounted command bar and keep working while it is hidden. Agent activity
-sits on the Pinned header, and fold chevrons and the pin appear only on the
-hovered or focused row.
+**Sidebar or hidden.** `Ctrl+Shift+B`, or the button beside the search, hides
+the sidebar; it reopens at its remembered width and there is no compact rail.
+The layout's keys stay on the always-mounted command bar and keep working while
+it is hidden; with the sidebar gone, the bar's left edge keeps the mark and a
+button that brings the sidebar back. Agent activity sits on the Pinned header,
+and fold chevrons and the pin appear only on the hovered or focused row.
+
+## The command bar
+
+The space, then its tabs as folder tabs: 35 px, flush with the bar's lower edge,
+the active one filled with the terminal's own background (or the colour a
+full-screen program paints) and lifted by small feet. A tab carries the
+program's tile, its live name, a working spinner or a blocked/done dot, an
+`accent` unzoom mark and a close button on the active one. `+` opens the new-tab
+menu; `Files` and `Changes` sit at the right. Click selects, the wheel switches,
+a drag reorders, a double click renames, a right click opens the tab menu.
 
 ## Install
 
@@ -80,7 +91,7 @@ cd workspace
 herdr-app do layout.switch --name workspace
 ```
 
-`install.sh` copies the layout, its nine mods and its theme into
+`install.sh` copies the layout, its eight mods and its theme into
 `~/.config/herdr-app`, then merges this layout's keys into `keys.json`, adding
 only the bindings your file is missing. `HERDR_APP_HOME` installs elsewhere.
 

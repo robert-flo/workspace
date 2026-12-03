@@ -24,7 +24,7 @@ export default class Workspace extends View {
     const p = props() ?? {};
     // A block with "sidebar": true is the panel. A menu and the sort menu are
     // the panel's own popups. Everything else — mod.open, Alt+F — is the sheet.
-    this.mode = p.sidebar || p.menu || p.sortMenu ? "sidebar" : "palette";
+    this.mode = p.sidebar || p.menu ? "sidebar" : "palette";
     const Which = this.mode === "sidebar" ? Sidebar : Palette;
     this.inner = new Which();
     // The root's context, so the view's timers and tasks live as long as this

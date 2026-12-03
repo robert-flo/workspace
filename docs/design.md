@@ -36,8 +36,8 @@ decoration.
 Every mod reads its colours from `theme()`, so the chrome follows the Omarchy
 theme instead of carrying its own palette. The accent marks the pane with the
 keyboard, the active row's spine and the working state; it is never used as a
-surface fill. Space avatars are the only saturated tiles, and their initials
-stay white on the solid colour.
+surface fill. Space marks are the only saturated marks: a colour chip by default,
+or a tile whose initials stay white on the solid colour, chosen in Settings.
 
 ## Typography
 
@@ -47,9 +47,9 @@ in `RECIPE.md`. Weight, not size, separates an active row from the rest.
 
 ## Layout
 
-A single command bar carries place, search and agent state; the sidebar holds
-the spaces and agents; the work area frames the active tab as a card. The bar and the
-sidebar's header share one baseline and one hairline. The sidebar drags the
+One command bar carries the place and its folder tabs; the sidebar's top row
+holds the mark, the way into the find sheet and the control that hides the
+sidebar; the work area frames the active tab as a card. The sidebar drags the
 window, but its rows and buttons stop the press so a click stays a click.
 
 ## Elevation & Depth
@@ -63,7 +63,8 @@ every surface.
 
 Corners follow the `rounded` roles: chips, then controls and rows, then cards.
 The sidebar keeps its older, subtler corners; do not round it to match the
-cards. Icons are drawn, never font glyphs, at one stroke weight per grid.
+cards. Icons are Herdr's own set, drawn and never font glyphs, copied whole from the
+app so a refresh after a Herdr update is one copy.
 
 ## Do's and Don'ts
 

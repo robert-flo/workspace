@@ -1,0 +1,115 @@
+// The window's top-left: the Herdr mark, the way into the find sheet and the
+// control that tucks the sidebar away, as in the app's own default. The find
+// sheet is this layout's own (Alt+F), so the pill says what it finds and
+// carries the key, while the mark holds the window's identity. A press stops
+// here so the row still drags the window. Every colour is read from theme(),
+// so this follows the Omarchy theme.
+
+import { View, div, image, svg } from "gpui-kit";
+import { h_flex } from "gpui-base";
+import { theme, run, layout, shared, setShared, window } from "herdr";
+
+function find(node, id) {
+  if (node?.id === id) return node;
+  for (const child of node?.children ?? []) {
+    const found = find(child, id);
+    if (found) return found;
+  }
+  return null;
+}
+
+// Two states, as the rules say: shown at the width it remembers, or hidden.
+// This row has no rail to fold to.
+function hideSidebar() {
+  const node = find(layout(), "sidebar");
+  if (!node || node.hidden) return;
+  setShared("sidebar.width", node.size?.px ?? 268);
+  run("layout.hide", { id: "sidebar" });
+}
+
+function keycap(t, label) {
+  return div()
+    .flex_none()
+    .h(16)
+    .px(5)
+    .flex()
+    .items_center()
+    .rounded(4)
+    .bg(t.raised)
+    .border(1)
+    .border_color(t.border)
+    .text_size(10)
+    .text_color(t.dim)
+    .child(label);
+}
+
+export default class SidebarTop extends View {
+  init() {
+    this.width = 0;
+  }
+
+  render() {
+    const t = theme();
+    const w = window();
+    const lights = w?.platform === "macos" && !w?.fullscreen;
+    // The key hint gives way first, as in the app's own search: the label keeps
+    // its room in a narrow sidebar, and Alt+F is still on the tooltip.
+    const hint = (this.width || 268) >= 200;
+    return h_flex()
+      .id("sidebar-top")
+      .size_full()
+      .min_w(0)
+      .items_center()
+      .gap(4)
+      .pl(lights ? 76 : 10)
+      .pr(8)
+      .on_size_change((size, cx) => {
+        if (Math.abs(size.width - this.width) < 0.5) return;
+        this.width = size.width;
+        cx.notify();
+      })
+      .child(
+        h_flex()
+          .id("sidebar-search")
+          .h(28)
+          .flex_1()
+          .min_w(0)
+          .px(9)
+          .gap(8)
+          .items_center()
+          .rounded(8)
+          .bg(t.hover)
+          .text_color(t.dim)
+          .tooltip("Spaces, agents, worktrees · alt F")
+          .hover((s) => s.bg(t.selected).text_color(t.foreground))
+          .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+          .on_click((_e, cx) => {
+            cx.stop_propagation();
+            run("mod.open", { name: "agents-list" });
+          })
+          .child(image("frame/welcome/herdr.png").size(16).rounded(4).flex_none())
+          .child(div().flex_1().min_w(0).truncate().text_size(12.5).child("Search anything"))
+          .when(hint, (el) => el.child(keycap(t, "alt F")))
+      )
+      // The one control for the sidebar's two states, next to the search.
+      .child(
+        div()
+          .id("sidebar-toggle")
+          .size(28)
+          .flex_none()
+          .flex()
+          .items_center()
+          .justify_center()
+          .rounded(8)
+          .text_color(t.dim)
+          .hover((s) => s.bg(t.hover).text_color(t.foreground))
+          .tooltip("Hide the sidebar")
+          .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+          .on_click((_e, cx) => {
+            cx.stop_propagation();
+            hideSidebar();
+          })
+          .child(svg("mods/icons/sidebar.svg").size(15))
+      );
+  }
+}

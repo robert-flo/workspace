@@ -3,11 +3,11 @@
 
 import { div, image, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { agents, terminals, panes, focused, spaces, machines, run, exec, hc, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, watchFolder, notify, settings } from "herdr";
+import { agents, terminals, panes, focused, spaces, machines, run, exec, hc, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, layoutOptions, watchFolder, notify, settings } from "herdr";
 import {
   Workspace, wash, place, norm, tidyPath, base, inWorktrees, removingList, removalOf, setRemovalFailure, clearRemovalFailure,
   pinnedList, pinnedRepo, isPinned, checkouts, dropGitCache, worktreeTree, spaceColor, RANK, MARK,
-  pinLabel, folderColor, placeCount,
+  pinLabel, folderColor, placeCount, spaceDot,
   onGitRefresh, takeGitAsk, touchWorkspace, listedCheckouts, pictureKey,
   beginPaint, endPaint, frameCache, spaceRecord, pinSpace, persistWorkspace, spaceRead, inside,
   checkoutRecordOf, groupKeyOf, worktreeSiblings, movePathWithin, machineIndexOf,
@@ -196,12 +196,6 @@ const kidStatus = (k, listed) => {
   const s = listed.get(k.address) ?? k.status;
   return s === "error" ? "blocked" : s === "done" ? "idle" : s;
 };
-const SORTS = [
-  { id: "priority", label: "Priority", icon: "clock" },
-  { id: "grouped", label: "Grouped by space", icon: "layers" },
-  { id: "spaces", label: "Spaces with agents", icon: "folder" },
-];
-const sortOf = () => SORTS.find((s) => s.id === shared("agents.sort")) ?? SORTS[0];
 const SECTION = { 4: "Needs you", 3: "Done", 2: "Working", 1: "Idle" };
 const SECTION_STATUS = { 4: "blocked", 3: "done", 2: "working" };
 
@@ -244,11 +238,11 @@ const activityReadout = (t) => {
     .bg(wash(t.blocked, "26")).text_size(10).font_semibold().text_color(t.blocked)
     .child(`!  ${blocked} need${blocked === 1 ? "s" : ""} you`);
   if (working) return h_flex().flex_none().gap(5).items_center().text_size(10).text_color(t.working)
-    .child(svg("mods/workspace-chrome/spinner.svg").size(11).spin(900)).child(String(working));
+    .child(svg("mods/icons/spinner.svg").size(11).spin(900)).child(String(working));
   if (done) return h_flex().flex_none().gap(5).items_center().text_size(10).text_color(t.done)
     .child(div().size(6).rounded_full().bg(t.done)).child(String(done));
   return h_flex().flex_none().gap(5).items_center().text_size(10).text_color(t.dim)
-    .child(svg("mods/workspace-chrome/circle-check.svg").size(11)).child("All clear");
+    .child(svg("mods/icons/circle-check.svg").size(11)).child("All clear");
 };
 
 export class Sidebar extends Workspace {
@@ -267,7 +261,6 @@ export class Sidebar extends Workspace {
       }
       return; // a menu draws and acts, nothing more
     }
-    if (props()?.sortMenu) return;
     // Pins, removals and the step state are the find sheet's too: one copy.
     this.initShared(cx);
     // The keyboard in the sidebar: Alt+B hands it here and takes it back. The
@@ -364,6 +357,9 @@ export class Sidebar extends Workspace {
       }
     });
     this.folded = new Set();
+    // "Helpers: folded" folds an agent that has helpers until the person opens
+    // it; from then on their own fold is the one that sticks.
+    this.helperTouched = new Set();
     // Git, checkouts and the per-space record live on the shared picture
     // (bindWorkspace). This copy only watches and scans.
     this.watching = new Set(); // folders already watched for git changes
@@ -375,7 +371,7 @@ export class Sidebar extends Workspace {
     this.machinesFolded = new Set(storedArray("agents.machines.folded"));
     this.machinesAt = 0; // when the check that holds machinesRunning began
     this.machinesGen = 0;
-    this.refreshMachines(cx, true);
+    this.refreshMachines(cx);
     cx.timer.every(15000, (cx) => this.refreshMachines(cx));
     this.gitBusy = new Set();
     this.pressed = null; // a space being dragged
@@ -497,8 +493,7 @@ export class Sidebar extends Workspace {
     setAgentOrder(addresses);
   }
 
-  refreshMachines(cx, force = false) {
-    if (!force && sortOf().id !== "spaces") return;
+  refreshMachines(cx) {
     // `hc` can answer nothing just as a scan can (see refreshGit): a hung check
     // must not leave the machine list stale for the rest of the session.
     if (this.machinesRunning) {
@@ -633,10 +628,9 @@ export class Sidebar extends Workspace {
   // pass should take; the abandoned pass is fenced by `gitGen` so it cannot prune
   // or persist over the one that replaces it.
   refreshGit(cx, force = false, live = false) {
-    // The scan no longer depends on which sort is shown: the sticky worktree
-    // record is what keeps a repo bound, and it must stay right while the
-    // person works in another view too. The per-folder TTL (30 s) and the git
-    // directory watch are what keep this from being a subprocess storm.
+    // The sticky worktree record is what keeps a repo bound: the scan runs
+    // wherever the person is, and the per-folder TTL (30 s) with the git
+    // directory watch keeps it from being a subprocess storm.
     if (this.gitRunning) {
       if (Date.now() - (this.gitStartedAt ?? 0) < 90_000) {
         this.gitAgain = true;
@@ -1352,9 +1346,8 @@ export class Sidebar extends Workspace {
   // the pointer is on it. The wheel, the press on the bar, its drag and the
   // keyboard's reveal all do what they did before; only the grey pipe is gone.
   //
-  // `key` names the view ("spaces", "plain"): the two lists have different rows
-  // and different heights, and a sort switch must not read one's numbers
-  // against the other's.
+  // `key` names the list ("spaces"): its rows and heights are this view's, kept
+  // apart from any other list this mod may draw.
 
   // The list, its rows, and the lane the pointer grabs. Everything inside is
   // absolutely placed so it can be moved without the viewport resizing it.
@@ -1861,33 +1854,6 @@ export class Sidebar extends Workspace {
     return sawDone ? RANK.done : RANK[a.status] ?? 0;
   }
 
-  sortMenu(t) {
-    const on = sortOf().id;
-    return v_flex()
-      .w_full()
-      .p(6)
-      .bg(t.popover)
-      .text_size(13)
-      .child(div().px(8).pt(5).pb(7).text_size(10).font_semibold().text_color(t.muted).child("SORT AGENTS"))
-      .children(SORTS.map((s) => h_flex()
-        .id(`sort-${s.id}`)
-        .h(32)
-        .px(8)
-        .gap(9)
-        .rounded(7)
-        .items_center()
-        .text_color(s.id === on ? t.foreground : t.muted)
-        .when(s.id === on, (el) => el.bg(wash(t.accent, "14")))
-        .hover((el) => el.bg(wash(t.foreground, "0c")).text_color(t.foreground))
-        .on_click(() => {
-          setShared("agents.sort", s.id);
-          closeOverlay(props().overlay);
-        })
-        .child(svg(`mods/workspace-chrome/${s.icon}.svg`).size(14).flex_none().text_color(s.id === on ? t.accent : t.muted))
-        .child(div().flex_1().child(s.label))
-        .when(s.id === on, (el) => el.child(svg("mods/workspace-chrome/check.svg").size(13).flex_none().text_color(t.accent)))));
-  }
-
   peek(addr) {
     run("terminal.peek", { terminal: addr });
   }
@@ -1948,7 +1914,7 @@ export class Sidebar extends Workspace {
   // compact: a ! for blocked where a header already says "Needs you".
   status(t, a, compact = false) {
     const color = t[a.status] ?? t.dim;
-    if (a.status === "working") return svg("mods/workspace-chrome/spinner.svg").size(11.5).mx(1).flex_none().text_color(t.accent).spin(900).tooltip("Working");
+    if (a.status === "working") return svg("mods/icons/spinner.svg").size(11.5).mx(1).flex_none().text_color(t.accent).spin(900).tooltip("Working");
     if (a.status === "blocked" && compact) return div().size(15).flex_none().rounded(4).bg(wash(t.blocked, "24")).text_size(10).font_bold().text_color(t.blocked).flex().items_center().justify_center().tooltip("Needs you").child("!").loop("opacity", { from: 0.62, to: 1, period: 1600 });
     if (a.status === "blocked") return div().flex_none().px(6).h(18).rounded(5).bg(wash(t.blocked, "20")).text_size(10).font_semibold().text_color(t.blocked).flex().items_center().child("Needs you").loop("opacity", { from: 0.62, to: 1, period: 1600 });
     // Idle: a ring; done: a filled dot. Both calm enough to scan past.
@@ -1956,292 +1922,23 @@ export class Sidebar extends Workspace {
     return div().size(6).mx(3).flex_none().rounded(3).bg(a.status === "done" ? color : "#00000000").tooltip(a.status === "done" ? "Done" : "Unknown");
   }
 
-  // ── Priority and Grouped by space: Herdr's own list, unspecialised ────────
-  // These two views are the app's, not this mod's: small program icons, a row
-  // that reads "space · detail", a quiet group heading, a paragraph when nothing
-  // has reported yet. Only the third view below draws spaces the way this mod
-  // does. Keeping them apart is what lets each be what it is.
-
-  // compact: a ! for blocked where a header already says "Needs you".
-  plainStatus(t, a, compact = false) {
-    const color = t[a.status] ?? t.dim;
-    if (a.status === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).mx(1).flex_none().text_color(t.working).spin(900);
-    if (a.status === "blocked" && compact) return div().size(14).flex_none().rounded(4).bg(wash(t.blocked, "26")).text_size(11).font_bold().text_color(t.blocked).flex().items_center().justify_center().child("!");
-    if (a.status === "blocked") return div().flex_none().px(6).h(18).rounded(5).bg(wash(t.blocked, "26")).text_size(11).font_semibold().text_color(t.blocked).flex().items_center().child("Needs you").loop("opacity", { from: 0.62, to: 1, period: 1600 });
-    // Idle: a ring; done: a dot.
-    if (a.status === "idle") return div().size(7).mx(3).flex_none().rounded(4).border(1.5).border_color(t.idle ?? t.dim);
-    return div().size(7).mx(3).flex_none().rounded(4).bg(a.status === "done" ? color : "#00000000");
-  }
-
-  // A child row is marked the way the find sheet marks it: one quiet ↳, not a
-  // ladder of hairlines. Space, worktree and agent rows all use the same glyph.
   childMark(t) {
     return div().w(10).flex_none().text_size(11).text_color(wash(t.muted, "cc")).child("↳");
   }
 
 // A sub-agent: the tree lines in front of it, then its own name.
-  plainSubRow(t, s, shown, compact) {
-    const k = s.t;
-    const st = kidStatus(k, this.listed);
-    const pic = icon(k.program, 14, t.foreground);
-    const on = k.address === shown;
-    return h_flex()
-      .id(`sub-${k.address}`)
-      .pl(39)
-      .pr(8)
-      .rounded(8)
-      .h(26)
-      .flex_none()
-      .gap(0)
-      .items_center()
-      .text_size(13)
-      .when(on, (el) => el.bg(t.raised))
-      .when(this.kbPaint && this.sel === `sub-${k.address}`, (el) => el.bg(wash(t.accent, "26")))
-      .hover((s) => s.bg(t.hover))
-      .on_click(() => this.focusAgent(k))
-      .child(this.childMark(t))
-      .when(Boolean(pic), (el) => el.child(div().mr(8).child(pic)))
-      .child(div().flex_1().truncate().text_color(on ? t.foreground : t.muted).child(k.name || k.template || k.program?.name || k.address))
-      .child(this.plainStatus(t, { status: st }, compact));
-  }
-
-  // The fold chevron; folded, the count too, colored by the most urgent one.
-  plainFold(t, a, subs, show = true) {
-    const sts = subs.map((s) => kidStatus(s.t, this.listed));
-    const top = sts.reduce((m, s) => ((RANK[s] ?? 0) > (RANK[m] ?? 0) ? s : m), null);
-    const open = !this.folded.has(a.address);
-    return div()
-      .id(`fold-${a.address}`)
-      .h(18)
-      .px(3)
-      .gap(3)
-      .flex()
-      .items_center()
-      .rounded(4)
-      .text_size(11)
-      .text_color(open ? t.dim : (t[top] ?? t.dim))
-      .cursor_pointer()
-      .hover((s) => s.bg(t.hover).text_color(t.foreground))
-      .on_click((_e, cx) => {
-        cx.stop_propagation();
-        open ? this.folded.add(a.address) : this.folded.delete(a.address);
-        cx.notify();
-      })
-      .when(show, (el) => el.child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(11).flex_none()))
-      .when(!open, (el) => el.child(String(subs.length)));
-  }
-
-  plainList(t, cx) {
-    const sort = sortOf();
-    const byPriority = sort.id === "priority";
-    // A removed worktree's agents go with its row: the view is the same picture.
-    let list = agents().filter((a) => !this.removedNow?.has(a.space));
-    this.listed = new Map(list.map((a) => [a.address, a.status]));
-    const all = terminals();
-    // A session open in two terminals is one agent: two rows for it read as
-    // two agents, and the older view is the one that lies about where it is.
-    list = dedupeSessions(list, all);
-    const treeMemo = new Map();
-    const subsOf = (addr) => {
-      let hit = treeMemo.get(addr);
-      if (!hit) { hit = this.tree(all, addr); treeMemo.set(addr, hit); }
-      return hit;
-    };
-    this.migratePins(all);
-    const shown = focused()?.agent;
-    const now = Date.now();
-    this.track(list, now);
-    // A kept sub-agent (one with a pane) is in agents() too: where a tree shows
-    // it, it gets no row of its own. A pin must not add a second row: one row
-    // per session is the rule, and the nested row is where it is working.
-    const nested = new Set(list.flatMap((a) => subsOf(a.address).map((s) => s.t.address)));
-    list = list.filter((a) => !nested.has(a.address));
-    const tabCounts = new Map();
-    for (const a of list) tabCounts.set(a.tab, (tabCounts.get(a.tab) ?? 0) + 1);
-    const rankOf = (a) => RANK[a.status] ?? 0;
-    if (byPriority) list = [...list].sort((x, y) => rankOf(y) - rankOf(x) || this.since(y) - this.since(x) || y.seq - x.seq);
-    const pinned = list.filter((a) => a.pinned);
-    const rest = list.filter((a) => !a.pinned);
-    list = [...pinned, ...rest];
-    this.publishOrder(list.map((a) => a.address));
-    // Each row comes back with what it stands for, so the keyboard can walk the
-    // list in the order it is drawn.
-    const withKids = (a, i) => {
-      const subs = subsOf(a.address);
-      const r = row(a, i, subs);
-      const mine = [{ key: `ag-${a.address}`, kind: "agent", address: a.address, pane: a.pane, spaceId: a.space, focused: a.focused }, r];
-      if (this.folded.has(a.address)) return [mine];
-      return [mine, ...subs.map((s) => [{ key: `sub-${s.t.address}`, kind: "agent", address: s.t.address, pane: null, spaceId: a.space }, this.plainSubRow(t, s, shown, byPriority)])];
-    };
-
-    // A row reads "space · detail": the detail is a tab someone named or the
-    // agent's own title, never an automatic tab number unless two rows would
-    // otherwise read the same.
-    // Read the pane snapshot once: every host read copies the whole list into JS.
-    const leads = leadPanes(panes());
-    const tabs = new Map(frameCache("spaces", spaces).flatMap((s) => s.tabs).map((tab) => [tab.id, tab]));
-    const labels = new Map(list.map((a) => {
-      const tab = tabs.get(a.tab);
-      const many = tabCounts.get(a.tab) > 1;
-      return [a.address, tab ? title(many ? { ...tab, named: false } : tab, many ? a : leads.get(a.tab), a) : (clean(a.title) || a.program?.name || "")];
-    }));
-    const label = (a) => labels.get(a.address);
-    const detail = new Map(list.map((a) => [a.address, /^\d+$/.test(label(a)) ? null : label(a)]));
-    const seen = {};
-    for (const a of list) { const k = `${a.space_name}\u0000${detail.get(a.address) ?? ""}`; seen[k] = (seen[k] ?? 0) + 1; }
-    for (const a of list) {
-      if (detail.get(a.address) == null && seen[`${a.space_name}\u0000`] > 1) detail.set(a.address, label(a));
-    }
-
-    const row = (a, i, subs = []) => {
-      const pic = icon(a.program, 16, t.foreground);
-      const more = detail.get(a.address);
-      // An agent on another machine (`vps/t7`) says which.
-      const machine = a.address.includes("/") ? a.address.split("/")[0] : null;
-const when = this.since(a);
-      const idle = a.status === "idle" && !a.focused;
-      const isPinned = a.pinned;
-      // Under a space header the space goes without saying; an automatic tab number says nothing.
-      // Without a space header above (priority, pinned) the row names its space.
-      const full = byPriority || isPinned;
-      const name = full ? a.space_name || label(a) : more ?? (/^\d+$/.test(label(a)) ? a.program?.name || label(a) : label(a));
-      const rowKey = `ag-${a.address}`;
-      const foldShown = (this.kbPaint && this.sel === rowKey) || this.hoverRow === rowKey;
-      return h_flex()
-        .id(rowKey)
-        .px(8)
-        .h(28)
-        .flex_none()
-        .rounded(8)
-        .items_center()
-        .gap(9)
-        .when(a.focused, (el) => el.bg(t.selected))
-        .when(this.kbPaint && this.sel === `ag-${a.address}`, (el) => el.bg(wash(t.accent, "26")))
-        .cursor_pointer()
-        .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-        .on_hover((over, cx) => {
-          const next = over ? rowKey : null;
-          if (this.hoverRow !== next) { this.hoverRow = next; cx.notify(); }
-        })
-        .when(!a.focused, (el) => el.hover((x) => x.bg(t.hover)))
-        .on_click(() => this.focusAgent(a))
-        // The inline pin is gone from this list too; the menu still offers it.
-        .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); this.agentMenu(a); })
-        .when(Boolean(pic), (el) => el.child(div().id(`agent-fold-${a.address}`)
-          .when(subs.length > 0, (el) => el.on_click((_e, cx) => {
-            cx.stop_propagation();
-            this.folded.has(a.address) ? this.folded.delete(a.address) : this.folded.add(a.address);
-            cx.notify();
-          })).child(pic)))
-        .child(h_flex().flex_1().min_w(0).gap(5).items_center()
-          .child(div().min_w(0).max_w(full && more ? 120 : 200).truncate().text_color(idle ? t.muted : t.foreground).child(name))
-          .when(full && Boolean(more), (el) => el.child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(`\u00b7 ${more}`))))
-        .when(Boolean(machine), (el) => el.child(div().text_size(10).text_color(t.dim).child(machine)))
-        .when(subs.length > 0 && foldShown, (el) => el.child(this.plainFold(t, a, subs, foldShown)))
-        .when(Boolean(when), (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(duration(now - when))))
-        .child(this.plainStatus(t, a, byPriority && !isPinned));
-    };
-
-    // Groups in list order: spaces (grouped) or priority sections. Agents of a
-    // space are next to each other in agents(), so neighbours make a group.
-    const groups = pinned.length ? [{ id: "pinned", label: "Pinned", status: null, members: pinned }] : [];
-    for (const a of rest) {
-      const r = rankOf(a) || RANK.idle;
-      const id = byPriority ? `sec-${r}` : `space-${a.space}`;
-      if (groups.at(-1)?.id === id) groups.at(-1).members.push(a);
-      else groups.push({ id, label: byPriority ? SECTION[r] : a.space_name || "", status: byPriority ? SECTION_STATUS[r] : null, members: [a] });
-    }
-
-    // A group's header; it folds the group. Folded, it says how many and the most urgent state.
-    const header = (g) => {
-      const open = !this.folded.has(g.id);
-      const pinnedHead = g.id === "pinned";
-      const top = g.members.reduce((m, a) => ((RANK[a.status] ?? 0) > (RANK[m] ?? 0) ? a.status : m), null);
-      return h_flex()
-        .id(g.id)
-        .px(8)
-        .pt(8)
-        .h(28)
-        .flex_none()
-        .gap(6)
-        .items_center()
-        .text_size(11)
-        .font_medium()
-        .cursor_pointer()
-        .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-        .hover((s) => s.text_color(t.foreground))
-        .when(!pinnedHead, (el) => el.on_click((_e, cx) => {
-          open ? this.folded.add(g.id) : this.folded.delete(g.id);
-          cx.notify();
-        }))
-        .child(div().truncate().text_color(t[g.status] ?? t.dim).child(g.label))
-        .when(byPriority || !open, (el) => el.child(countPill(t, g.members.length)))
-        .child(div().flex_1())
-        .when(pinnedHead, (el) => el.child(activityReadout(t)))
-        .when(!open, (el) => el
-          .when(!byPriority && top && top !== "idle", (el) => el.child(this.plainStatus(t, { status: top }, true)))
-          .when(!pinnedHead, (el) => el.child(svg("mods/workspace-chrome/chevron-right.svg").size(11).flex_none().text_color(t.dim))));
-    };
-    const rows = [];
-    const emit = (pairs) => {
-      for (const [entry, el] of pairs) {
-        rows.push(el);
-        this.entries.push({ ...entry, at: rows.length - 1 });
-      }
-    };
-    for (const g of groups) {
-      rows.push(header(g));
-      if (!this.folded.has(g.id)) g.members.forEach((a, i) => emit(withKids(a, i)));
-    }
-
-    return v_flex()
-      .id("sidebar-surface")
-      .size_full()
-      .min_h(0)
-      .bg(t.chrome)
-      // The ring is drawn in the panel's own colour while the terminal has the
-      // keyboard, so taking focus never moves a row by a pixel. No top edge:
-      // the header then starts at y 0, its 40th pixel on the command bar's
-      // hairline, and both rows centre on the same line.
-      .border(1)
-      .border_t(0)
-      .border_color(this.kbPaint ? wash(t.accent, "7a") : t.chrome)
-      .when(this.kbPaint, (el) => el.bg(wash(t.accent, "08")))
-      .text_size(13)
-      .track_focus(this.handle)
-      .on_key_down((e, cx) => this.key(e, cx))
-      .on_key_up((e) => { if (e.key === "j" || e.key === "k") this.stopReorder(); })
-      // A press inside comes back to the list; a press anywhere else ends the
-      // keyboard mode even when the app leaves focus where it was.
-      .on_mouse_down("left", (_e, cx) => this.touch(cx))
-      .on_mouse_down_out((_e, cx) => this.blur(cx))
-      .child(
-          h_flex()
-            .pl(12)
-            .pr(6)
-            .h(40)
-            .pt(6)
-            .pb(5)
-            .flex_none()
-            .gap(2)
-            .items_center()
-            .child(div().flex_1().min_w(0).truncate().text_size(12).font_medium().text_color(this.kbPaint ? t.accent : t.dim).child("Agents"))
-            .child(this.iconButton(t, "ag-sort", `mods/workspace-chrome/${sort.icon}.svg`, `Sort agents: ${sort.label}`,
-              () => openOverlay({ mod: "agents-list", kind: "popup", width: 230, height: 172, props: { sortMenu: true } }), 13, sort.id !== "priority")),
-        )
-      .when(list.length === 0, (el) =>
-        el.child(div().px(14).pt(4).text_size(12).text_color(t.dim)
-          .child("No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not.")),
-      )
-      // The list, scrolled and barred by this mod (see `scroller`).
-      .child(this.scroller(t, rows, "plain"));
+  // Helpers start folded when Settings > Look says so, until the person opens
+  // one; their own fold is kept after that.
+  agentOpen(a, subs) {
+    if (this.helperTouched.has(a.address)) return !this.folded.has(a.address);
+    if (layoutOptions().helpers === "folded" && subs.length > 0) return false;
+    return !this.folded.has(a.address);
   }
 
   render(cx) {
     beginPaint();
     try {
     const t = theme();
-    if (props()?.sortMenu) return this.sortMenu(t);
     if (props()?.menu) return this.menuView(t, cx);
     // Alt+B leaves a token in the command bar. A copy on screen answers it on
     // this change instead of waiting for the 200 ms scan; the timer stays as the
@@ -2292,13 +1989,12 @@ const when = this.since(a);
     const placeName = (s) => this.spaceName(s);
     // One layout read for the width and the header. `layout()` copies the
     // whole tree, and this frame used to ask for it twice.
-    const sort = sortOf();
+    // Settings > Look: the theme-coloured chip by default, or the initials
+    // tile. The find sheet draws the same choice.
+    const marks = layoutOptions().space_marks ?? "color";
     const sidePx = find(frameCache("layout", layout), "sidebar")?.size?.px ?? Infinity;
-    // Priority and Grouped by space are Herdr's own list; only the third view is
-    // drawn the way this mod draws spaces.
-    if (sort.id !== "spaces") return this.plainList(t, cx);
-    // Search, sort and hide live in the header; the count gives way first in
-    // a narrow panel.
+    // New space lives in the header, beside the count; the count gives way
+    // first in a narrow panel.
     const roomy = sidePx >= 210;
     // A checkout on its way out keeps its agents until git is done: the space is
     // still there, and its row says it is leaving.
@@ -2325,21 +2021,6 @@ const when = this.since(a);
     list = list.filter((a) => a.pinned || !nested.has(a.address));
     const tabCounts = new Map();
     for (const a of list) tabCounts.set(a.tab, (tabCounts.get(a.tab) ?? 0) + 1);
-    const byPriority = sort.id === "priority";
-    const bySpaces = sort.id === "spaces";
-    // Spaces and worktrees are git reads, so they wait for the timer — unless
-    // something just changed. A new space, or a worktree the dialog finished
-    // making, reads git again at once instead of up to a tick later.
-    // Opening the view is not a reason to read every repo again: the scan runs
-    // in every view (the picture is shared), so a forced pass here only spawned
-    // a storm of git subprocesses on the press that switched the sort.
-    if (bySpaces && this.shownView !== "spaces") {
-      this.shownView = "spaces";
-      this.refreshGit(cx);
-      this.refreshMachines(cx);
-    } else if (!bySpaces) {
-      this.shownView = sort.id;
-    }
     // Order is not part of the signature: dragging a row must not rescan git.
     // A new or removed space is. A worktree the dialog just made is drawn in
     // this frame, then git confirms it without throwing the cached summaries away.
@@ -2358,7 +2039,6 @@ const when = this.since(a);
     }
     const urgency = new Map(list.map((a) => [a.address, Math.max(this.rank(a), ...subsOf(a.address).map((s) => RANK[kidStatus(s.t, this.listed)] ?? 0))]));
     const rankOf = (a) => urgency.get(a.address);
-    if (byPriority) list = [...list].sort((x, y) => rankOf(y) - rankOf(x) || this.since(y) - this.since(x) || y.seq - x.seq);
     const pinned = list.filter((a) => a.pinned);
     const rest = list.filter((a) => !a.pinned);
     list = [...pinned, ...rest];
@@ -2372,15 +2052,15 @@ const when = this.since(a);
       const subs = subsOf(a.address);
       const r = row(a, i, subs, nest);
       const mine = [{ key: `ag-${a.address}`, kind: "agent", address: a.address, pane: a.pane, spaceId: a.space, focused: a.focused }, r];
-      if (this.folded.has(a.address)) return [mine];
-      return [mine, ...subs.map((s) => [{ key: `sub-${s.t.address}`, kind: "agent", address: s.t.address, pane: null, spaceId: a.space }, this.subRow(t, s, shown, byPriority, nest)])];
+      if (!this.agentOpen(a, subs)) return [mine];
+      return [mine, ...subs.map((s) => [{ key: `sub-${s.t.address}`, kind: "agent", address: s.t.address, pane: null, spaceId: a.space }, this.subRow(t, s, shown, false, nest)])];
     };
 
     // The fold chevron; folded, the count too, colored by the most urgent one.
     const fold = (a, subs) => {
       const sts = subs.map((s) => kidStatus(s.t, this.listed));
       const top = sts.reduce((m, s) => ((RANK[s] ?? 0) > (RANK[m] ?? 0) ? s : m), null);
-      const open = !this.folded.has(a.address);
+      const open = this.agentOpen(a, subs);
       return div()
         .id(`fold-${a.address}`)
         .h(20)
@@ -2395,10 +2075,11 @@ const when = this.since(a);
         .hover((s) => s.bg(wash(t.foreground, "0e")).text_color(t.foreground))
         .on_click((_e, cx) => {
           cx.stop_propagation();
+          this.helperTouched.add(a.address);
           open ? this.folded.add(a.address) : this.folded.delete(a.address);
           cx.notify();
         })
-        .child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none())
+        .child(svg(`mods/icons/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none())
         .when(!open, (el) => el.child(String(subs.length)));
     };
 
@@ -2430,7 +2111,7 @@ const when = this.since(a);
       const isPinned = a.pinned;
       // Under a space header the space goes without saying; an automatic tab number says nothing.
       // Without a space header above (priority, pinned) the row names its space.
-      const full = byPriority || isPinned;
+      const full = isPinned;
       const name = full ? a.space_name || label(a) : more ?? (/^\d+$/.test(label(a)) ? a.program?.name || label(a) : label(a));
       return h_flex()
         .id(`ag-${a.address}`)
@@ -2454,6 +2135,7 @@ const when = this.since(a);
         .child(div().id(`agent-fold-${a.address}`).flex_none()
           .when(subs.length > 0, el => el.on_click((_e, cx) => {
             cx.stop_propagation();
+            this.helperTouched.add(a.address);
             this.folded.has(a.address) ? this.folded.delete(a.address) : this.folded.add(a.address);
             cx.notify();
           })).child(programTile(t, a.program, 20, 13).when(a.focused, (el) => el.border_color(wash(t.accent, "70")))))
@@ -2469,13 +2151,13 @@ const when = this.since(a);
         // not on the row. The slot keeps the age, so widths do not move.
         .child(div().w(26).flex_none().flex().items_center().justify_end()
           .when(Boolean(when), (el) => el.child(div().flex_none().text_size(10).text_color(wash(t.muted, "cc")).child(duration(now - when)))))
-        .child(this.status(t, a, byPriority && !isPinned));
+        .child(this.status(t, a));
     };
 
     // Groups in list order: spaces (grouped) or priority sections. Agents of a
     // space are next to each other in agents(), so neighbours make a group.
     let rows;
-    if (bySpaces) {
+    {
       // The default spaces list's rows (avatar, name as given, git tail, drag to
       // reorder, right-click menu) with the find sheet's tree under them: a section
       // per space urgency, every space listed, worktrees under their checkout,
@@ -2627,7 +2309,7 @@ const when = this.since(a);
           .when(pinnedSection, (el) => el.child(div().flex_1()))
           .when(!pinnedSection, (el) => el.child(div().h(1).flex_1().bg(wash(t.foreground, "07"))))
           .when(pinnedSection, (el) => el.child(activityReadout(t)))
-          .when(!pinnedSection, (el) => el.child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none().text_color(t.dim)));
+          .when(!pinnedSection, (el) => el.child(svg(`mods/icons/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none().text_color(t.dim)));
       };
 
       // One space, drawn the way the default list draws it: avatar (a branch for
@@ -2643,7 +2325,7 @@ const when = this.since(a);
         const linked = !tree && this.isWorktree(s);
         const pin = pinOf(s);
         const removal = this.removalForRow({ kind: "space", s });
-        const fill = spaceColor(t, s);
+        const fill = marks === "letter" ? spaceColor(t, s) : spaceDot(t, s);
         // Folded, it still says what is hidden, and how urgent the agents inside
         // are: a chevron alone made "2 agents need you in here" invisible.
         const hidden = open ? 0 : kids.length + worktreesOf(s).length + checkoutsOf(s).length;
@@ -2784,19 +2466,25 @@ const when = this.since(a);
           // A worktree runs under its checkout on a hairline, so the two levels
           // read as one tree rather than as two indents.
           .when(tree, (el) => el.child(this.childMark(t)))
-          .when(tree, (el) => el.child(svg("mods/workspace-chrome/branch.svg").size(12).flex_none().text_color(t.dim)))
-          .when(linked, (el) => el.child(svg("mods/workspace-chrome/branch.svg").size(13).flex_none().text_color(t.muted)))
-          .when(!tree && !linked, (el) => el.child(div().size(18).flex_none().rounded(5).bg(fill).relative()
-            .flex().items_center().justify_center()
-            .border(1).border_color(s.active ? wash(t.accent, "66") : wash(t.foreground, "17"))
-            .text_size(10).font_semibold().text_color("#ffffff").child([...label][0]?.toUpperCase() ?? "?")
-            // Pinned is the one section not named after a state, so there the
-            // tile carries it as a bead on the corner, like a portrait's status.
-            .when(/pinned$/.test(sect) && Boolean(s.status) && s.status !== "idle", (el) => el.child(div()
-              .absolute().right(-2).bottom(-2).size(6).flex_none().rounded_full()
-              .bg(s.status === "working" ? t.accent : (t[s.status] ?? t.dim))
-              .border(1).border_color(t.chrome)
-              .tooltip(s.status === "blocked" ? "Needs you" : s.status === "done" ? "Done" : "Working")))))
+          .when(tree, (el) => el.child(svg("mods/icons/branch.svg").size(12).flex_none().text_color(t.dim)))
+          .when(linked, (el) => el.child(svg("mods/icons/branch.svg").size(13).flex_none().text_color(t.muted)))
+          .when(!tree && !linked, (el) => el.child(
+            marks === "letter"
+              ? div().size(18).flex_none().rounded(5).bg(fill).relative()
+                .flex().items_center().justify_center()
+                .border(1).border_color(s.active ? wash(t.accent, "66") : wash(t.foreground, "17"))
+                .text_size(10).font_semibold().text_color("#ffffff").child([...label][0]?.toUpperCase() ?? "?")
+                // Pinned is the one section not named after a state, so there the
+                // tile carries it as a bead on the corner, like a portrait's status.
+                .when(/pinned$/.test(sect) && Boolean(s.status) && s.status !== "idle", (el) => el.child(div()
+                  .absolute().right(-2).bottom(-2).size(6).flex_none().rounded_full()
+                  .bg(s.status === "working" ? t.accent : (t[s.status] ?? t.dim))
+                  .border(1).border_color(t.chrome)
+                  .tooltip(s.status === "blocked" ? "Needs you" : s.status === "done" ? "Done" : "Working")))
+              // The same 18 px slot keeps every row's name on one line.
+              : div().w(18).flex_none().flex().items_center().justify_center()
+                .child(div().size(9).flex_none().rounded(3).bg(fill))
+          ))
           // The name comes first and keeps its room up to 120 px; the badge gives
           // way, so a tag never truncates the place it belongs to.
           .child(div().flex_none().max_w(120).truncate().text_size(12)
@@ -2834,7 +2522,7 @@ const when = this.since(a);
             // The row opens when its own press ends here; stop the matching
             // release too, so folding never doubles as opening the space.
             .on_mouse_up("left", (_e, cx) => cx.stop_propagation())
-            .child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none().text_color(t.dim)))))
+            .child(svg(`mods/icons/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none().text_color(t.dim)))))
           // A pin shows on a pinned space, and on the row the keyboard is on.
           // Showing it for whichever row the pointer crossed rebuilt the whole
           // sidebar on the way past. A pin belongs to a space: a worktree is a
@@ -2881,7 +2569,7 @@ const when = this.since(a);
           .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); this.checkoutMenu(c.path, s.machine); })
           .on_click(() => { if (removal?.status === "removing") return; this.openCheckout({ path: c.path, on: s.machine ?? null, c }); })
           .child(this.childMark(t))
-          .child(svg("mods/workspace-chrome/branch.svg").size(12).flex_none().text_color(t.muted))
+          .child(svg("mods/icons/branch.svg").size(12).flex_none().text_color(t.muted))
           .child(div().flex_shrink(1).min_w(30).max_w(150).truncate().text_size(12).text_color(wash(t.foreground, "e6")).child(c.branch ?? base(c.path)))
           .when(!removal, (el) => el.child(div().flex_1()))
           .when(Boolean(removal), (el) => el.child(div().flex_1()).child(removalTag(t, removal)));
@@ -2913,7 +2601,10 @@ const when = this.since(a);
         // its space's shell exits; a pin from an older build falls back to the
         // folder's own colour.
         const tone = p.color ?? folderColor(p.folder);
-        const color = tone.startsWith("#") ? tone : (MARK[tone] ?? t[tone] ?? t.dim);
+        // The dot reads in the theme's colour; the tile keeps the strong fill
+        // its white initial needs.
+        const color = tone.startsWith("#") ? tone
+          : marks === "letter" ? (MARK[tone] ?? t[tone] ?? t.dim) : (t[tone] ?? MARK[tone] ?? t.dim);
         const name = pinLabel(p);
         const rowHovered = (this.kbPaint && this.sel === key) || this.hoverRow === key;
         return h_flex()
@@ -2937,11 +2628,14 @@ const when = this.since(a);
             if (this.hoverRow !== next) { this.hoverRow = next; cx.notify(); }
           })
           .on_click(() => this.openRow({ kind: "pin", pin: { ...p } }))
-          .child(div().size(18).flex_none().rounded(5).bg(color)
-            .flex().items_center().justify_center()
-            .border(1).border_color(wash(t.foreground, "17"))
-            .text_size(10).font_semibold().text_color("#ffffff")
-            .child([...name][0]?.toUpperCase() ?? "?"))
+          .child(marks === "letter"
+            ? div().size(18).flex_none().rounded(5).bg(color)
+              .flex().items_center().justify_center()
+              .border(1).border_color(wash(t.foreground, "17"))
+              .text_size(10).font_semibold().text_color("#ffffff")
+              .child([...name][0]?.toUpperCase() ?? "?")
+            : div().w(18).flex_none().flex().items_center().justify_center()
+              .child(div().size(9).flex_none().rounded(3).bg(color)))
           .child(div().flex_shrink(1).min_w(30).max_w(150).truncate().text_size(12)
             .text_color(wash(t.foreground, "e6")).child(name))
           .when(Boolean(p.machine), (el) => el.child(div().max_w(60).truncate().text_size(10).text_color(t.dim).child(p.machine)))
@@ -3026,7 +2720,7 @@ const when = this.since(a);
               localStorage.setItem("agents.machines.folded", JSON.stringify([...this.machinesFolded]));
               cx.notify();
             })
-            .child(svg(`mods/workspace-chrome/${m ? "server" : "monitor"}.svg`).size(13).flex_none().text_color(t.dim))
+            .child(svg(`mods/icons/${m ? "server" : "monitor"}.svg`).size(13).flex_none().text_color(t.dim))
             .child(h_flex().flex_1().min_w(0).gap(7).items_center()
               .child(div().min_w(0).truncate().text_size(11).text_color(t.dim).child(m ?? "This computer"))
               .when(Boolean(word), (el) => el.child(div().flex_none().max_w(96).truncate().text_size(10).text_color(tone === t.blocked ? t.blocked : t.dim).child(word)))
@@ -3051,9 +2745,9 @@ const when = this.since(a);
               .hover((x) => x.bg(t.hover).text_color(t.foreground))
               .tooltip(`New space on ${m ?? "this computer"}`)
               .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); })
-              .child(svg("mods/workspace-chrome/plus.svg").size(11).text_color(t.muted))))
+              .child(svg("mods/icons/plus.svg").size(11).text_color(t.muted))))
             .child(div().size(6).flex_none().rounded(3).bg(tone))
-            .child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none().text_color(t.muted)),
+            .child(svg(`mods/icons/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none().text_color(t.muted)),
           // A machine that needs a login says what to run, and copies it.
           ...(open && login ? [h_flex()
             .id(`mlogin-${m}`)
@@ -3093,7 +2787,7 @@ const when = this.since(a);
         .text_color(t.dim)
         .hover((x) => x.bg(t.hover).text_color(t.foreground))
         .on_click(() => run("space.new", { machine: m ?? "" }))
-        .child(svg("mods/workspace-chrome/plus.svg").size(12))
+        .child(svg("mods/icons/plus.svg").size(12))
         .child("New space there");
 
       // The pins were read once at the top of the frame. A pin whose space is
@@ -3215,50 +2909,6 @@ const when = this.since(a);
       }
       this.publishOrder(order);
       rows = out;
-    } else {
-      const groups = pinned.length ? [{ id: "pinned", label: "Pinned", status: null, members: pinned }] : [];
-      for (const a of rest) {
-        const r = rankOf(a) || RANK.idle;
-        const id = byPriority ? `sec-${r}` : `space-${a.space}`;
-        if (groups.at(-1)?.id === id) groups.at(-1).members.push(a);
-        else groups.push({ id, label: byPriority ? SECTION[r] : a.space_name || "", status: byPriority ? SECTION_STATUS[r] : null, members: [a] });
-      }
-
-      // A group's header; it folds the group. Folded, it says how many and the most urgent state.
-      const header = (g) => {
-        const open = !this.folded.has(g.id);
-        const top = g.members.reduce((m, a) => ((RANK[a.status] ?? 0) > (RANK[m] ?? 0) ? a.status : m), null);
-        // Working reads as the accent, the same tone its spinner uses.
-        const tone = g.status ? (g.status === "working" ? t.accent : (t[g.status] ?? t.dim))
-          : (g.id === "pinned" ? t.accent : null);
-        const count = g.members.length;
-        const pinnedHead = g.id === "pinned";
-        return h_flex()
-          .id(g.id)
-          .mx(4)
-          .px(8)
-          .pt(6)
-          .h(28)
-          .flex_none()
-          .gap(7)
-          .items_center()
-          .rounded(7)
-          .cursor_pointer()
-          .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-          .hover((s) => s.bg(wash(t.foreground, "06")))
-          .when(!pinnedHead, (el) => el.on_click((_e, cx) => {
-            open ? this.folded.add(g.id) : this.folded.delete(g.id);
-            cx.notify();
-          }))
-          .when(Boolean(tone), (el) => el.child(div().size(5).flex_none().rounded_full().bg(tone)))
-          .child(h_flex().flex_1().min_w(0).gap(7).items_center()
-            .child(div().min_w(0).truncate().text_size(10).font_semibold().text_color(tone ?? t.muted).child(g.label.toUpperCase()))
-            .when(byPriority || !open, (el) => el.child(countPill(t, count))))
-          .when(!open && !byPriority && top && top !== "idle", (el) => el.child(this.status(t, { status: top }, true)))
-          .when(pinnedHead, (el) => el.child(activityReadout(t)))
-          .when(!pinnedHead, (el) => el.child(svg(`mods/workspace-chrome/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none().text_color(t.muted)));
-      };
-      rows = groups.flatMap((g) => [header(g), ...(this.folded.has(g.id) ? [] : g.members.flatMap(withKids))]);
     }
     // The key shown on New space is the binding the person actually has; the
     // search sheet reads the same keymap for its own New space hint.
@@ -3270,8 +2920,8 @@ const when = this.since(a);
       .min_h(0)
       .bg(t.chrome)
       .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "sidebar-menu", kind: "popup", width: 250 }); })
-      // No top edge, like the agents view: the header starts at y 0 and its
-      // hairline lands on the command bar's.
+      // No top edge: the header starts at y 0 and its hairline lands on the
+      // command bar's.
       .border(1)
       .border_t(0)
       .border_color(this.kbPaint ? wash(t.accent, "7a") : t.chrome)
@@ -3295,24 +2945,14 @@ const when = this.since(a);
             .items_center()
             .border_b(0.5)
             .border_color(wash(t.foreground, "16"))
-            .child(div().flex_none().text_size(12).text_color(this.kbPaint ? t.accent : t.dim).child(bySpaces ? "Spaces" : "Agents"))
-            .when(roomy, (el) => el.child(countPill(t, bySpaces ? (this.spaceCount ?? frameCache("spaces", spaces).length) : list.length)))
+            .child(div().flex_none().text_size(12).text_color(this.kbPaint ? t.accent : t.dim).child("Spaces"))
+            .when(roomy, (el) => el.child(countPill(t, this.spaceCount ?? frameCache("spaces", spaces).length)))
             .child(div().flex_1())
-            .child(h_flex().flex_none().gap(2).items_center()
-              .child(this.iconButton(t, "ag-sort", `mods/workspace-chrome/${sort.icon}.svg`, `Sort agents: ${sort.label}`,
-                () => openOverlay({ mod: "agents-list", kind: "popup", width: 230, height: 172, props: { sortMenu: true } }), 13, sort.id !== "priority"))),
+            .child(this.iconButton(t, "spaces-new", "mods/icons/plus.svg", "New space", () => this.newSpace(), 13)),
         )
-      .when(list.length === 0 && !bySpaces, (el) =>
-        el.child(v_flex().flex_none().px(20).pt(34).gap(7).items_center()
-          .child(div().size(36).rounded(10).bg(wash(t.foreground, "06")).border(1).border_color(wash(t.foreground, "0c"))
-            .flex().items_center().justify_center()
-            .child(svg("mods/icons/layers.svg").size(16).text_color(t.muted)))
-          .child(div().text_size(13).font_medium().text_color(t.muted).child("No agents yet"))
-          .child(div().text_size(11).text_color(wash(t.muted, "cc")).text_center().child("Agents appear here once they report their status."))),
-      )
       // The list, scrolled and barred by this mod (see `scroller`). The empty
       // state is a row like any other, so it scrolls with the rest.
-      .child(this.scroller(t, rows.length === 0 && bySpaces
+      .child(this.scroller(t, rows.length === 0
         ? [v_flex().flex_none().px(20).pt(34).gap(7).items_center()
           .child(div().size(36).rounded(10).bg(wash(t.foreground, "06")).border(1).border_color(wash(t.foreground, "0c"))
             .flex().items_center().justify_center()
@@ -3331,23 +2971,7 @@ const when = this.since(a);
             .child(svg("mods/icons/plus.svg").size(12))
             .child(div().text_size(12).font_medium().child("New space"))
             .when(Boolean(newKey) && this.hoverRow === "empty-new-space", (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(newKey))))]
-        : [...rows,
-          // Where the list ends is worth saying: an empty tail of the sidebar
-          // otherwise reads as a list that stopped drawing. The action is a
-          // quiet row, not another place in the tree, so keys walk past it.
-          h_flex().id("spaces-new").mx(2).mt(2).h(28).px(10).gap(7).flex_none().items_center().rounded(5)
-            .text_color(t.dim).cursor_pointer()
-            .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-            .hover((x) => x.bg(wash(t.foreground, "0b")).text_color(t.muted))
-            .on_hover((over, cx) => {
-              const next = over ? "spaces-new" : null;
-              if (this.hoverRow !== next) { this.hoverRow = next; cx.notify(); }
-            })
-            .on_click(() => this.newSpace())
-            .child(svg("mods/icons/plus.svg").size(12).flex_none())
-            .child(div().text_size(11).child("New space"))
-            .child(div().flex_1())
-            .when(Boolean(newKey) && this.hoverRow === "spaces-new", (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(newKey)))], "spaces", { padTop: 3, padBottom: 3 }));
+        : rows, "spaces", { padTop: 3, padBottom: 3 }));
     } finally { endPaint(); }
   }
 }
