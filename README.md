@@ -41,7 +41,7 @@ the keyboard is on.
 
 The mark and the find-sheet pill at the top, then spaces and agents in one
 223 px column. The pill reads "Search anything" (just "Search" when the
-sidebar is narrow) and carries `alt F`; the button beside it hides the sidebar,
+sidebar is narrow) and carries `Alt F`; the button beside it hides the sidebar,
 which reappears at the width it remembered.
 
 - **Agents, by what they need.** Groups run Needs you → Done → Working → Idle,

@@ -221,10 +221,13 @@ export function spaceDot(t, p) {
 // The key bound to a command, for an action row ("ctrl-shift-n" -> "Ctrl+Shift+N").
 export function shortcutOf(command) {
   // The shortest binding: a command on both Ctrl+N and Ctrl+Shift+N reads as
-  // Ctrl+N, the key people reach for. The sheet asks for a few of these per
-  // paint; one copy of the keymap serves all of them.
+  // Ctrl+N, the key people reach for. On a tie, prefer Ctrl over Alt: the
+  // default New space is Ctrl+Shift+N, and an Alt drawing of the same command
+  // made the sheet advertise a shortcut the header never shows. The sheet asks
+  // for a few of these per paint; one copy of the keymap serves all of them.
   const fewest = (a, b) => a.keys.split("-").length - b.keys.split("-").length;
-  const all = frameCache("keys", keys).filter((b) => b.action === command).sort(fewest);
+  const ctrlFirst = (a, b) => (/(^|-)ctrl(-|$)/.test(a.keys) ? 0 : 1) - (/(^|-)ctrl(-|$)/.test(b.keys) ? 0 : 1);
+  const all = frameCache("keys", keys).filter((b) => b.action === command).sort((a, b) => fewest(a, b) || ctrlFirst(a, b));
   const binding = all.find((b) => b.section !== "terminal") ?? all[0];
   if (!binding) return "";
   return binding.keys.split("-").map((part) => {

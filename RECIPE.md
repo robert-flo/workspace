@@ -20,7 +20,7 @@ Left to right:
 window edge is its edge), not resizable by its edge — it collapses instead.
 
 - **The top row**, 46 px, `chrome` background, dragging the window: the Herdr
-  mark inside the search pill — "Search anything", `alt F` in a keycap at the
+  mark inside the search pill — "Search anything", `Alt F` at the
   right — which opens the find sheet, then one 28 px button that hides the
   sidebar. Under 240 px the label becomes "Search" so the keycap still fits. The pill and the button stop the press, so a click stays a click.
 - **The list header** (top, 2.15 weight, min 90 px): a 40 px row — 6 px above the

@@ -27,22 +27,6 @@ function hideSidebar() {
   run("layout.hide", { id: "sidebar" });
 }
 
-function keycap(t, label) {
-  return div()
-    .flex_none()
-    .h(16)
-    .px(5)
-    .flex()
-    .items_center()
-    .rounded(4)
-    .bg(t.raised)
-    .border(1)
-    .border_color(t.border)
-    .text_size(10)
-    .text_color(t.dim)
-    .child(label);
-}
-
 export default class SidebarTop extends View {
   init() {
     this.width = 0;
@@ -61,6 +45,8 @@ export default class SidebarTop extends View {
     const px = (this.width || 223) / (settings().zoom ?? 1);
     const hint = px >= 200;
     const label = px >= 240 ? "Search anything" : "Search";
+    // The app's own spelling of the binding: words on Linux, glyphs on mac.
+    const shortcut = window()?.platform === "macos" ? "⌥F" : "Alt F";
     return h_flex()
       .id("sidebar-top")
       .size_full()
@@ -86,7 +72,7 @@ export default class SidebarTop extends View {
           .rounded(8)
           .bg(t.hover)
           .text_color(t.dim)
-          .tooltip("Spaces, agents, worktrees · alt F")
+          .tooltip(`Spaces, agents, worktrees · ${shortcut}`)
           .hover((s) => s.bg(t.selected).text_color(t.foreground))
           .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
           .on_click((_e, cx) => {
@@ -95,7 +81,9 @@ export default class SidebarTop extends View {
           })
           .child(image("frame/welcome/herdr.png").size(16).rounded(4).flex_none())
           .child(div().flex_1().min_w(0).truncate().text_size(12.5).child(label))
-          .when(hint, (el) => el.child(keycap(t, "alt F")))
+          // A keycap here read as a button inside the pill; the app's own
+          // search shows the binding as quiet text, so this does too.
+          .when(hint, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(shortcut)))
       )
       // The one control for the sidebar's two states, next to the search.
       .child(
