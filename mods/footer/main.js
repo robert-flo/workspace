@@ -3,7 +3,17 @@
 // buttons stop the press).
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, theme, run, layout, shared, setShared, nextCommand, openOverlay, notify } from "herdr";
+import {
+  spaces,
+  theme,
+  run,
+  layout,
+  shared,
+  setShared,
+  nextCommand,
+  openOverlay,
+  notify,
+} from "herdr";
 
 // A theme colour with alpha, for tints over whatever is beneath.
 const wash = (c, a = "14") => (/^#[0-9a-fA-F]{6}$/.test(c ?? "") ? c + a : c);
@@ -21,10 +31,16 @@ function find(node, id) {
 // not the sweep below, not a dialog, not a removal. A pin names its space by id,
 // or — pins saved before ids — by its machine and folder.
 const norm = (p) => (p ?? "").replace(/\/+$/, "");
-const pinnedList = () => (Array.isArray(shared("spaces.pinned")) ? shared("spaces.pinned") : []);
-const isPinned = (s) => Boolean(s?.id) && pinnedList().some((p) => (p.id
-  ? p.id === s.id
-  : (p.machine ?? null) === (s.machine ?? null) && norm(p.folder) === norm(s.folder)));
+const pinnedList = () =>
+  Array.isArray(shared("spaces.pinned")) ? shared("spaces.pinned") : [];
+const isPinned = (s) =>
+  Boolean(s?.id) &&
+  pinnedList().some((p) =>
+    p.id
+      ? p.id === s.id
+      : (p.machine ?? null) === (s.machine ?? null) &&
+        norm(p.folder) === norm(s.folder),
+  );
 
 const activeSpace = () => spaces().find((s) => s.active) ?? null;
 
@@ -37,7 +53,8 @@ const closeSpace = (id) => {
   const claims = shared("space.closing") ?? {};
   if (claims[id] && now - claims[id] < 15000) return false;
   const next = { ...claims, [id]: now };
-  for (const [key, at] of Object.entries(next)) if (now - at > 60000) delete next[key];
+  for (const [key, at] of Object.entries(next))
+    if (now - at > 60000) delete next[key];
   setShared("space.closing", next);
   run("space.close", { id, confirmed: true });
   return true;
@@ -47,7 +64,10 @@ const closeSpace = (id) => {
 // this space is one even after its folder is gone.
 const isWorktreeSpace = (s) => {
   const rec = shared("workspace.state")?.spaces?.[s?.id];
-  return Boolean(rec?.isWorktree) || /(?:^|\/)worktrees\/[^/]+\/[^/]+\/?$/.test(norm(s?.folder));
+  return (
+    Boolean(rec?.isWorktree) ||
+    /(?:^|\/)worktrees\/[^/]+\/[^/]+\/?$/.test(norm(s?.folder))
+  );
 };
 
 // Swap the sidebar with the work column, and the panel with the terminal pane.
@@ -56,19 +76,32 @@ function flipLayout() {
   if (!Array.isArray(tree.children) || tree.children.length < 2) return;
   tree.children.reverse();
   const body = find(tree, "work-body");
-  if (body?.type === "row" && Array.isArray(body.children) && body.children.length > 1) body.children.reverse();
+  if (
+    body?.type === "row" &&
+    Array.isArray(body.children) &&
+    body.children.length > 1
+  )
+    body.children.reverse();
   const panel = find(tree, "panel");
   if (panel) {
     // A hidden panel's live width is its collapsed sliver; keep the real one.
-    if (!panel.hidden && (panel.size?.px ?? 0) >= (panel.min ?? 0)) setShared("panel.width", panel.size.px);
-    else if ((panel.size?.px ?? 0) < (panel.min ?? 0)) panel.size.px = shared("panel.width") ?? 368;
+    if (!panel.hidden && (panel.size?.px ?? 0) >= (panel.min ?? 0))
+      setShared("panel.width", panel.size.px);
+    else if ((panel.size?.px ?? 0) < (panel.min ?? 0))
+      panel.size.px = shared("panel.width") ?? 368;
   }
   run("layout.set", { layout: tree });
 }
 
 function newWorktree() {
   const s = activeSpace();
-  openOverlay({ mod: "worktrees", kind: "dialog", width: 460, height: 170, props: { space: s?.id, action: "new" } });
+  openOverlay({
+    mod: "worktrees",
+    kind: "dialog",
+    width: 460,
+    height: 170,
+    props: { space: s?.id, action: "new" },
+  });
 }
 
 export default class Status extends View {
@@ -87,8 +120,10 @@ export default class Status extends View {
             // Ctrl+J/K is the app's binding, so the panel with the keyboard cannot
             // see it: it says so, and the walk comes back to it here. Same for
             // the find sheet.
-            if (shared("search.open")) setShared("search.move", `${direction}:${++moves}`);
-            else if (shared("sidebar.kb")) setShared("sidebar.move", `${direction}:${++moves}`);
+            if (shared("search.open"))
+              setShared("search.move", `${direction}:${++moves}`);
+            else if (shared("sidebar.kb"))
+              setShared("sidebar.move", `${direction}:${++moves}`);
             else run("pane.go", { direction });
           } else if (c === "flip_layout") flipLayout();
           else if (c === "worktree_new") newWorktree();
@@ -108,10 +143,16 @@ export default class Status extends View {
   sweepGone() {
     const seen = this.gone ?? (this.gone = new Map());
     const now = Date.now();
-    const gone = spaces().filter((s) => !s.machine && / \(deleted\)$/.test(s.name));
+    const gone = spaces().filter(
+      (s) => !s.machine && / \(deleted\)$/.test(s.name),
+    );
     const kept = this.kept ?? (this.kept = new Set());
     for (const s of gone) if (!seen.has(s.id)) seen.set(s.id, now);
-    for (const id of [...seen.keys()]) if (!gone.some((s) => s.id === id)) { seen.delete(id); kept.delete(id); }
+    for (const id of [...seen.keys()])
+      if (!gone.some((s) => s.id === id)) {
+        seen.delete(id);
+        kept.delete(id);
+      }
     for (const s of gone) {
       // A pinned space is never closed, whatever happened to its folder: that is
       // what pinning means. It stays in the list, named "(deleted)", until the
@@ -120,7 +161,10 @@ export default class Status extends View {
       if (isPinned(s) && !isWorktreeSpace(s)) {
         if (!kept.has(s.id)) {
           kept.add(s.id);
-          notify({ title: "Pinned space kept", body: `${s.name} stays. Pinned spaces are never closed; unpin it if the folder is really gone.` });
+          notify({
+            title: "Pinned space kept",
+            body: `${s.name} stays. Pinned spaces are never closed; unpin it if the folder is really gone.`,
+          });
         }
         continue;
       }
@@ -140,40 +184,118 @@ export default class Status extends View {
     if (!Array.isArray(pins) || !pins.length) return;
     const key = (p) => `${p?.machine ?? ""}\u0000${norm(p?.folder)}`;
     const elsewhere = spaces().some((x) => x.id !== s.id && key(x) === key(s));
-    const next = pins.filter((p) => (p.id ? p.id !== s.id : elsewhere || key(p) !== key(s)));
+    const next = pins.filter((p) =>
+      p.id ? p.id !== s.id : elsewhere || key(p) !== key(s),
+    );
     if (next.length !== pins.length) {
-      console.log(`footer: dropped the pin of ${s.name} (${pins.length} -> ${next.length})`);
+      console.log(
+        `footer: dropped the pin of ${s.name} (${pins.length} -> ${next.length})`,
+      );
       setShared("spaces.pinned", next);
     }
   }
 
   button(id, icon, action, tip) {
     const t = theme();
-    return div().id(id).size(28).flex_none().rounded(8).flex().items_center().justify_center()
-      .text_color(t.muted).hover((s) => s.bg(wash(t.foreground, "0e")).text_color(t.foreground))
+    return div()
+      .id(id)
+      .size(28)
+      .flex_none()
+      .rounded(8)
+      .flex()
+      .items_center()
+      .justify_center()
+      .text_color(t.muted)
+      .hover((s) => s.bg(wash(t.foreground, "0e")).text_color(t.foreground))
       .tooltip(tip)
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-      .on_click(action).child(svg(icon).size(14));
+      .on_click(action)
+      .child(svg(icon).size(14));
   }
 
   render() {
     const t = theme();
     const space = activeSpace();
-    return h_flex().size_full().px(9).gap(4).items_center()
-      .bg(t.chrome).border_t(0.5).border_color(wash(t.foreground, "16")).text_size(11).text_color(t.muted)
-      .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "sidebar-menu", kind: "popup", width: 250 }); })
-      .child(h_flex().flex_1().min_w(0).gap(7).items_center().rounded(8).py(2).px(3)
-        .cursor_pointer().hover((x) => x.bg(wash(t.foreground, "0b")).text_color(t.foreground))
-        .tooltip("Machines")
-        .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-        .on_click(() => run("app.settings", { section: "machines" }))
-        .child(div().size(20).flex_none().rounded(8).bg(wash(t.foreground, "07")).border(1).border_color(wash(t.foreground, "0c"))
-          .flex().items_center().justify_center()
-          .child(svg(`mods/icons/${space?.machine ? "server" : "monitor"}.svg`).size(11.5).flex_none().text_color(t.muted)))
-        .child(div().min_w(0).truncate().text_size(12).child(space?.machine ?? "This computer")))
-      // The palette and settings are the footer's own controls.
-      .child(h_flex().flex_none().gap(2).items_center()
-        .child(this.button("footer-palette", "mods/command-bar/list.svg", () => run("app.palette"), "Command palette"))
-        .child(this.button("footer-settings", "mods/icons/settings.svg", () => run("app.settings"), "Settings")));
+    return (
+      h_flex()
+        .size_full()
+        .px(9)
+        .gap(4)
+        .items_center()
+        .bg(t.chrome)
+        .border_t(0.5)
+        .border_color(wash(t.foreground, "16"))
+        .text_size(11)
+        .text_color(t.muted)
+        .on_mouse_down("right", (_e, cx) => {
+          cx.stop_propagation();
+          openOverlay({ mod: "sidebar-menu", kind: "popup", width: 250 });
+        })
+        .child(
+          h_flex()
+            .flex_1()
+            .min_w(0)
+            .gap(7)
+            .items_center()
+            .rounded(8)
+            .py(2)
+            .px(3)
+            .cursor_pointer()
+            .hover((x) =>
+              x.bg(wash(t.foreground, "0b")).text_color(t.foreground),
+            )
+            .tooltip("Machines")
+            .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+            .on_click(() => run("app.settings", { section: "machines" }))
+            .child(
+              div()
+                .size(20)
+                .flex_none()
+                .rounded(8)
+                .bg(wash(t.foreground, "07"))
+                .border(1)
+                .border_color(wash(t.foreground, "0c"))
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(
+                  svg(`mods/icons/${space?.machine ? "server" : "monitor"}.svg`)
+                    .size(11.5)
+                    .flex_none()
+                    .text_color(t.muted),
+                ),
+            )
+            .child(
+              div()
+                .min_w(0)
+                .truncate()
+                .text_size(12)
+                .child(space?.machine ?? "This computer"),
+            ),
+        )
+        // The palette and settings are the footer's own controls.
+        .child(
+          h_flex()
+            .flex_none()
+            .gap(2)
+            .items_center()
+            .child(
+              this.button(
+                "footer-palette",
+                "mods/command-bar/list.svg",
+                () => run("app.palette"),
+                "Command palette",
+              ),
+            )
+            .child(
+              this.button(
+                "footer-settings",
+                "mods/icons/settings.svg",
+                () => run("app.settings"),
+                "Settings",
+              ),
+            ),
+        )
+    );
   }
 }
