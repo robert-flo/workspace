@@ -502,10 +502,6 @@ export class Palette extends Workspace {
     const pinKids = (p) => this.pinChildren(p, all, this.liveTrees(), ps, (w) => emitted.has(keyOf(w)));
     const pinStart = out.length;
     if (pinRowList.length) {
-      // The count is pins, not top-level pin rows: a pinned worktree is drawn
-      // under its repo's pinned space, and a count that skipped it read like a
-      // cap on pinning.
-      head(`Pinned ${pinned.length}`);
       for (const { p, s } of pinRowList) {
         if (!s) {
           out.push({ kind: "pin", id: p.id ?? null, folder: p.folder, on: p.machine ?? null, machine: p.machine ?? null,
@@ -538,13 +534,12 @@ export class Palette extends Workspace {
     // appears once, at its root: a worktree's row comes with its repo, and a root
     // already drawn above (a pinned repo) is not repeated.
     const rest = orderedPlaces(all, pinRowList);
-    for (const [label, rank] of [["Needs you", 4], ["Done", 3], ["Working", 2], ["Idle", 1]]) {
+    // One flat list here too: the pins above, then every other place in the
+    // shared order (needs you, done, working, idle). No status headers.
+    for (const rank of [4, 3, 2, 1]) {
       const roots = rest.filter((s) => !emitted.has(s.id) && (RANK[s.status] ?? 1) === rank
         && !parentOf(s) && !this.isWorktree(s));
-      if (roots.length) {
-        head(`${label} ${roots.length}`);
-        roots.forEach((s) => emit(s));
-      }
+      roots.forEach((s) => emit(s));
     }
     // A checkout with no space to hang under — opened as a space, or only
     // listed. It is a checkout here too: never a place of its own. An opened one
@@ -1222,18 +1217,30 @@ export class Palette extends Workspace {
       if (word in tally) tally[word] += 1;
     }
     const chipTone = { "needs you": t.blocked, working: t.accent, done: t.done };
-    const chip = (word) => h_flex().id(`pal-chip-${word.replace(/\s+/g, "-")}`).flex_none().gap(4).items_center()
-      .cursor_pointer().text_color(chipTone[word])
-      .hover((x) => x.opacity(0.72))
-      .on_click((_e, cx) => {
-        cx.stop_propagation();
-        this.filter = word;
-        this.follow = null;
-        this.at = -1;
-        cx.notify();
-      })
-      .child(div().size(4).flex_none().rounded_full().bg(chipTone[word]))
-      .child(div().text_size(10).font_medium().child(`${tally[word]} ${word}`));
+    // Working is the sidebar's own readout, not a word: the same 900 ms spinner
+    // and count, in `working`'s colour. The other states keep their dot and their
+    // name, because the colour alone does not say what they are.
+    const chip = (word) => {
+      const working = word === "working";
+      // The working chip is the sidebar's readout, colour and all: `t.working`
+      // for the spinner and the count. The others keep their own tone.
+      const tone = working ? (t.working ?? t.accent) : chipTone[word];
+      return h_flex().id(`pal-chip-${word.replace(/\s+/g, "-")}`).flex_none().gap(4).items_center()
+        .cursor_pointer().text_color(tone)
+        .hover((x) => x.opacity(0.72))
+        .tooltip(working ? "Working" : `${tally[word]} ${word}`)
+        .on_click((_e, cx) => {
+          cx.stop_propagation();
+          this.filter = word;
+          this.follow = null;
+          this.at = -1;
+          cx.notify();
+        })
+        .child(working
+          ? svg("mods/icons/spinner.svg").size(11).flex_none().spin(900)
+          : div().size(4).flex_none().rounded_full().bg(chipTone[word]))
+        .child(div().text_size(10).font_medium().child(working ? String(tally[word]) : `${tally[word]} ${word}`));
+    };
 
     return v_flex().id("palette").track_focus(this.handle).on_click((_e, cx) => { this.handle.focus(); this.note = null; cx.notify(); }).w_full().h_full().min_h(0).p(16).gap(12).bg(t.popover).text_size(13)
       // A drag released outside the list never reaches its own mouse-up; clear

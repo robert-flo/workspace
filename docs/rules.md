@@ -64,17 +64,17 @@ Terminology used in this file:
   must stay available. A pin keeps the place in the list even when no live space backs it.
 - **Unpinned is the default**: exited means gone. A pin is the deliberate exception, not
   a second kind of space.
-- `Ctrl+P` toggles a pin on the row under the keyboard (both views). Pinned places sit in
-  their own block **first**, in their own order, above the rest. When it is the only
-  block, it draws no header of its own: the fixed Spaces row carries its activity
-  readout instead.
+- `Ctrl+P` toggles a pin on the row under the keyboard (both views). Pinned places sit
+  **first**, in their own order, then every other place in the shared order (what needs
+  you, done, working, idle). There is no Pinned block and no status header: a place's
+  state shows on its own row, and the fixed Spaces row carries the activity readout.
 - **A pin fixes the place's name.** A pinned row keeps the name it was pinned with — the
   pin's own name, else the folder it names — wherever its shell `cd`s afterwards: pinned in
   `laravel`, gone into `laravel/go-framework`, it still reads `laravel`. An **unpinned**
   space is only a spot to work, so it follows where its shell is (Herdr's live name). A
   rename made after pinning is newer than the pin and wins.
 - **One rule, every view.** A row's name comes from the engine (`spaceName`), never from
-  the section it is drawn in, so a pinned place reads the same in the sidebar, a search
+  how the row is drawn or grouped, so a pinned place reads the same in the sidebar, a search
   result and the command bar. The bar cannot import another mod, so it reads the same
   `spaces.pinned` list with the same rule; it must never fall back to Herdr's live name
   for a pinned place.
@@ -309,7 +309,7 @@ herdr-app check mods/worktrees
   (with its neutral fill only when no agent inside it has the window). A selected row
   carries no border — changing the selection must not shift its text by a pixel.
 - Agent activity (blocked chip, working spinner and count, done dot and count, or "All
-  clear") lives on the **Pinned section header**, the one row that gathers every place. It
+  clear") lives on the fixed **Spaces** row, the one row that gathers every place. It
   is not in the command bar. Both views show the same states from `agents()`.
 
 The tests named `search`, `names`, `count`, `pins`, `pinned`, `reorder`, `removed`, `pending`,

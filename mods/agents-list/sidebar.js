@@ -196,8 +196,6 @@ const kidStatus = (k, listed) => {
   const s = listed.get(k.address) ?? k.status;
   return s === "error" ? "blocked" : s === "done" ? "idle" : s;
 };
-const SECTION = { 4: "Needs you", 3: "Done", 2: "Working", 1: "Idle" };
-const SECTION_STATUS = { 4: "blocked", 3: "done", 2: "working" };
 
 function duration(ms) {
   const m = Math.floor(ms / 60000);
@@ -226,9 +224,9 @@ const countPill = (t, n, tone = null) => div().flex_none().min_w(18).h(16).px(5)
   .border(1).border_color(tone ? wash(tone, "24") : wash(t.foreground, "0c"))
   .text_size(10).font_medium().text_color(tone ?? t.muted).flex().items_center().justify_center().child(String(n));
 
-// The command bar's activity readout, moved to the Pinned header: that row
-// already gathers every place, so it is the one place worth showing what the
-// agents in them need. The same theme colours keep both views in agreement.
+// The activity readout on the fixed "Spaces" row: that row already gathers every
+// place, so it is the one place worth showing what the agents in them need. The
+// same theme colours keep the sidebar and the find sheet's chips in agreement.
 const activityReadout = (t) => {
   const all = agents();
   const blocked = all.filter((a) => a.status === "blocked").length;
@@ -2142,7 +2140,6 @@ const when = this.since(a);
     // Groups in list order: spaces (grouped) or priority sections. Agents of a
     // space are next to each other in agents(), so neighbours make a group.
     let rows;
-    let onlyPinnedHeader = false;
     {
       // The default spaces list's rows (avatar, name as given, git tail, drag to
       // reorder, right-click menu) with the find sheet's tree under them: a section
@@ -2261,11 +2258,10 @@ const when = this.since(a);
         return paths.indexOf(path);
       };
 
-      // A section header: the same ribbon the other views use, for a rank.
+      // A fold header. Places are one flat list now, so the only group that keeps
+      // a ribbon is the unheld checkouts row; it still folds and counts.
       const sectionHeader = (id, label, status, count) => {
-        sections.add(id);
         const open = !this.folded.has(id);
-        const pinnedSection = label === "Pinned";
         const tone = status === "working" ? t.accent : (status ? (t[status] ?? t.dim) : null);
         return h_flex()
           .id(id)
@@ -2280,22 +2276,18 @@ const when = this.since(a);
           .rounded(6)
           .cursor_pointer()
           .hover((s) => s.bg(wash(t.foreground, "05")))
-          .when(!pinnedSection, (el) => el.on_click((_e, cx) => {
+          .on_click((_e, cx) => {
             open ? this.folded.add(id) : this.folded.delete(id);
             cx.notify();
-          }))
+          })
           .when(Boolean(tone), (el) => el.child(div().size(5).flex_none().rounded_full().bg(tone)))
           .child(div().flex_none().text_size(11).font_medium().text_color(tone ?? t.dim).child(label))
           // Open, the count is a quiet number beside the label; folded it is the
           // only thing left saying how much is inside, so it earns a pill.
           .when(open, (el) => el.child(div().flex_none().text_size(10).font_medium().text_color(t.dim).child(String(count))))
           .when(!open, (el) => el.child(countPill(t, count)))
-          // The Pinned ribbon leads straight to its readout: a hairline between
-          // the count and that one status mark is just a line to step over.
-          .when(pinnedSection, (el) => el.child(div().flex_1()))
-          .when(!pinnedSection, (el) => el.child(div().h(1).flex_1().bg(wash(t.foreground, "07"))))
-          .when(pinnedSection, (el) => el.child(activityReadout(t)))
-          .when(!pinnedSection, (el) => el.child(svg(`mods/icons/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none().text_color(t.dim)));
+          .child(div().h(1).flex_1().bg(wash(t.foreground, "07")))
+          .child(svg(`mods/icons/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none().text_color(t.dim));
       };
 
       // One space, drawn the way the default list draws it: avatar (a branch for
@@ -2656,9 +2648,6 @@ const when = this.since(a);
 
       const out = [];
       const order = [];
-      const sections = new Set();
-      // The one Pinned header this list can shed when Pinned is all there is.
-      let pinnedHeader = null, pinnedHeaderId = null, pinnedHeaderAt = -1;
       const emitSpace = (s, depth, sect, places = null) => {
         const kids = kidsOf.get(s.id) ?? [];
         const id = `sp-${s.id}`;
@@ -2854,49 +2843,48 @@ const when = this.since(a);
         // A worktree is a checkout, never a row of a section: one whose repo has
         // no space here is drawn with the other unheld checkouts, below.
         const loose = mine.filter((s) => !pinnedIds.has(s.id) && !this.isWorktree(s));
+        // One flat list: the pins in the order they were made, then every other
+        // place. No Pinned or status header — a place's state shows on its own
+        // row, and the fixed "Spaces" row carries the activity readout. The
+        // section id stays on the entry, so a drag and Ctrl+Shift+J/K still step
+        // inside the row's own group (the pins, or one status).
+        const pins = pinsNow.filter(({ p }) => (p.machine ?? null) === m);
+        const pinnedSect = manyMachines ? `${mid}-pinned` : "sec-pinned";
         // One slot per pin, in the order the pins were made — the sheet draws the
         // same order. A place whose space is gone keeps its line, and the space a
         // click opens there takes that line back, so a pinned space never moves
-        // down the section when its shell exits.
-        const pins = pinsNow.filter(({ p }) => (p.machine ?? null) === m);
-        if (pins.length) {
-          const id = manyMachines ? `${mid}-pinned` : "sec-pinned";
-          const header = sectionHeader(id, "Pinned", "accent", pins.length);
-          if (!pinnedHeader) { pinnedHeader = header; pinnedHeaderId = id; pinnedHeaderAt = out.length; }
-          out.push(header);
-          if (!this.folded.has(id)) {
-            // The live places of this ribbon, in the pin order the rows are
-            // drawn: the drag's line and the step's neighbours read this, never
-            // the app's order (the two differ as soon as a pin is moved).
-            const pinPlaces = pins.filter(({ s }) => s && !this.isWorktree(s)).map(({ s }) => s);
-            // Their worktrees come with them: a pinned repo brings its checkouts.
-            for (const { p, s } of pins) {
-              if (s && !this.isWorktree(s)) { emitSpace(s, 0, id, pinPlaces); continue; }
-              const key = `pin-${p.machine ?? ""}-${norm(p.folder)}`;
-              out.push(pinSpaceRow(p));
-              this.entries.push({ key, kind: "pin", pin: { ...p, machine: p.machine ?? null }, at: out.length - 1 });
-              // The place keeps its checkouts: the repo outlives the space that
-              // named it, so a closed space still shows what hangs under it.
-              for (const w of pinWorktrees(p)) {
-                emitSpace(w, 1, id);
-                drawnPinWorktrees.add(w.id);
-              }
-              for (const c of pinCheckouts(p)) {
-                for (const [entry, el] of withCheckoutKids({ machine: p.machine ?? null }, c)) {
-                  out.push(el);
-                  this.entries.push({ ...entry, at: out.length - 1 });
-                }
-                drawnPinCheckouts.add(`${p.machine ?? ""}${SEP}${tidyPath(c.path)}`);
-              }
+        // down the list when its shell exits.
+        //
+        // The live places of this ribbon, in the pin order the rows are drawn:
+        // the drag's line and the step's neighbours read this, never the app's
+        // order (the two differ as soon as a pin is moved).
+        const pinPlaces = pins.filter(({ s }) => s && !this.isWorktree(s)).map(({ s }) => s);
+        // Their worktrees come with them: a pinned repo brings its checkouts.
+        for (const { p, s } of pins) {
+          if (s && !this.isWorktree(s)) { emitSpace(s, 0, pinnedSect, pinPlaces); continue; }
+          const key = `pin-${p.machine ?? ""}-${norm(p.folder)}`;
+          out.push(pinSpaceRow(p));
+          this.entries.push({ key, kind: "pin", pin: { ...p, machine: p.machine ?? null }, at: out.length - 1 });
+          // The place keeps its checkouts: the repo outlives the space that
+          // named it, so a closed space still shows what hangs under it.
+          for (const w of pinWorktrees(p)) {
+            emitSpace(w, 1, pinnedSect);
+            drawnPinWorktrees.add(w.id);
+          }
+          for (const c of pinCheckouts(p)) {
+            for (const [entry, el] of withCheckoutKids({ machine: p.machine ?? null }, c)) {
+              out.push(el);
+              this.entries.push({ ...entry, at: out.length - 1 });
             }
+            drawnPinCheckouts.add(`${p.machine ?? ""}${SEP}${tidyPath(c.path)}`);
           }
         }
-        for (const r of [4, 3, 2, 1]) {
-          const members = loose.filter((s) => (RANK[s.status ?? "idle"] ?? RANK.idle) === r);
-          if (!members.length) continue;
+        // Everything else, in the order the shared sort already gives: what needs
+        // you, done, working, idle, then the app's order inside each state.
+        for (const s of loose) {
+          const r = RANK[s.status ?? "idle"] ?? RANK.idle;
           const id = manyMachines ? `${mid}-sec-${r}` : `sec-${r}`;
-          out.push(sectionHeader(id, SECTION[r], SECTION_STATUS[r], members.length));
-          if (!this.folded.has(id)) members.forEach((s) => emitSpace(s, 0, id, members));
+          emitSpace(s, 0, id, loose.filter((x) => (RANK[x.status ?? "idle"] ?? RANK.idle) === r));
         }
         // A checkout with no space to hang under — opened as a space, or only
         // listed. The sheet lists these too; leaving them out here is how the two
@@ -2923,15 +2911,6 @@ const when = this.since(a);
         }
       }
       this.publishOrder(order);
-      // With every place pinned, the Pinned section is the whole list: its
-      // header would only repeat the fixed "Spaces" one, so it goes and the
-      // fixed header carries its activity readout instead. Unpin anything and
-      // the section header comes back on its own.
-      if (!manyMachines && pinnedHeader && [...sections].every((id) => id === pinnedHeaderId)) {
-        out.splice(pinnedHeaderAt, 1);
-        for (const e of this.entries) if (e.at > pinnedHeaderAt) e.at -= 1;
-        onlyPinnedHeader = true;
-      }
       rows = out;
     }
     // The key shown on New space is the binding the person actually has; the
@@ -2972,7 +2951,7 @@ const when = this.since(a);
             // label, leaving the pills for the counts that need a tone.
             .when(roomy, (el) => el.child(div().flex_none().text_size(10).text_color(t.dim)
               .child(String(this.spaceCount ?? frameCache("spaces", spaces).length))))
-            .when(onlyPinnedHeader, (el) => el.child(activityReadout(t)))
+            .child(activityReadout(t))
             .child(div().flex_1())
             .child(this.iconButton(t, "spaces-new", "mods/icons/plus.svg", "New space", () => this.newSpace(), 13)),
         )
@@ -2997,7 +2976,7 @@ const when = this.since(a);
             .child(svg("mods/icons/plus.svg").size(12))
             .child(div().text_size(12).font_medium().child("New space"))
             .when(Boolean(newKey) && this.hoverRow === "empty-new-space", (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(newKey))))]
-        : rows, "spaces", { padTop: onlyPinnedHeader ? 0 : 2, padBottom: 3 }));
+        : rows, "spaces", { padTop: 0, padBottom: 3 }));
     } finally { endPaint(); }
   }
 }

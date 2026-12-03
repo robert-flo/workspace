@@ -27,13 +27,12 @@ window edge is its edge), not resizable by its edge — it collapses instead.
   The pill and the button stop the press, so a click stays a click.
 - **The list header** (top, 2.15 weight, min 90 px): a 38 px row — 3 px above the
   label, 4 below — with a 12 px muted `Spaces` label, a quiet 10 px count beside
-  it, and one 28 px `+` button — new space, with a tooltip and no text. It carries no
-  hairline of its own and no sort control: the list has one view. When every
-  place is pinned, the Pinned section has no header either; the fixed row takes
-  its activity readout instead.
-  Under it, status groups: each header
-  is 27 px with 6 px above — a status dot, a `9.5 px` semibold label, a count
-  pill and a hairline, with a chevron to fold the group. Rows are 30 px: a 20 px
+  it, the activity readout, and one 28 px `+` button — new space, with a tooltip
+  and no text. It carries no hairline of its own and no sort control: the list has
+  one view. Under it, one flat list: pinned places first in the order the pins
+  were made, then every other place in the shared order (what needs you, done,
+  working, idle). There is no `Pinned` header and no status header; a place's
+  state shows on its own row. Rows are 30 px: a 20 px
   program tile, the agent's name at `12.5 px` (foreground when the row is focused), an
   optional space chip, the time since its state changed (`<1m`, `2m`, `1h`,
   `3d`) and a trailing status mark.
@@ -101,7 +100,7 @@ top row or with `Ctrl+Shift+B`: shown at its remembered width, and hidden. A
 hidden sidebar gives the terminal the whole window; the bar still carries the
 space and its tabs and the panel buttons, the mark at its left opens the sheet,
 and a button beside it brings the sidebar back at its last width.
-Agent activity lives on the Pinned header, not in the bar.
+Agent activity lives on the fixed `Spaces` row in the sidebar, not in the bar.
 **Settings > Look.** The layout declares three choices of its own: **Pane gaps**
 (Off / 4 / 8 / 12, Off by default), **Space marks** (Color / Letter, Color by
 default) and **Helpers** (Show / Folded, Show by default). Off leaves the 1 px
@@ -137,23 +136,22 @@ The only looping motion is the slow breath of a `Needs you` chip.
 **Agent status** — the state is never a word, always a mark:
 
 - *working*: a spinning ring in `theme.accent` (900 ms per turn) at the row's
-  trailing edge, and in the group header a dot of the same colour. The Pinned
-  header carries the working count beside the spinner.
+  trailing edge. The fixed `Spaces` row carries the spinner and the working count.
 - *blocked*: a `Needs you` chip — `blocked` at 12 % fill, `10 px` semibold,
-  breathing between 62 % and full opacity every 1.6 s — in the row, and just
-  `!` in a section header that already says it. The Pinned header ends with the same readout from `agents()`;
-  it is the window's one piece of looping motion.
+  breathing between 62 % and full opacity every 1.6 s — in the row, and the same
+  readout from `agents()` on the fixed `Spaces` row: it is the window's one piece
+  of looping motion.
 - *done*: a filled 6 px dot in `theme.done`. The row stays in the `Done` group
   after you look at it (it becomes idle) until you leave the space, so a finish
   you just noticed does not jump away under the pointer.
 - *idle*: a hollow 6 px ring with a 1.5 px `idle`-coloured edge — quiet enough to
   scan past.
 
-Groups are ordered `Needs you` → `Done` → `Working` → `Idle`, each with its
-count; a `Pinned` group sits above them all when an agent is pinned. There is no
+Places are one list: the pins first, in the order they were made, then what needs
+you, done, working and idle. There is no
 sort menu and no second list style: the sidebar draws the search sheet's tree,
-always on screen — a section per
-space urgency, every space listed (the ones no agent runs in too), a worktree
+always on screen — one flat list of places,
+every space listed (the ones no agent runs in too), a worktree
 space under its checkout, and its agents nested under it. The rows are drawn the
 way Herdr's own spaces list draws them: a 9 px rounded colour chip from the
 theme's palette (or, in Settings > Look, an 18 px tile with the space's initial),
@@ -171,7 +169,7 @@ agent rows use a 5 px gap, an 18 px program mark and a 22 px age slot, which is
 what keeps `OpenCode` whole at 223 px. The space in use wears a 2 px accent
 spine (and an accent ring on its tile when marks are letters), and a pinned row
 carries its state dot beside its name
-(the Pinned ribbon is the one section not named after a state). A pin is quiet
+(there is no section name to say the state). A pin is quiet
 until the pointer is on the row, so a column of them reads as a stripe rather
 than as five buttons. The agent the window is in is the one filled row; its
 space keeps the 2 px spine and accent ring but drops its own fill, so parent and
@@ -265,17 +263,15 @@ keyboard mode — even on the footer or the background, where the app leaves the
 focus where it was — and a press inside brings it back. Opening a row does not
 pull focus back to the pane that was current: the action's own focus stands.
 
-Each section ribbon is an 11 px medium label in the default UI font, title
-case ("Pinned", "Needs you") and its count. When Pinned is the only section it
-loses the header and its readout moves into the fixed Spaces row. Other ribbons
-carry a hairline; the Pinned ribbon ends
-with the activity readout from the old command bar: a `blocked` chip, a spinner
-with the working count, a `done` dot with its count, or "All clear". It does not
-fold. Other ribbons end with a chevron that appears on hover; a folded space says
+The fixed `Spaces` row carries the activity readout: a `blocked` chip, a spinner
+with the working count, a `done` dot with its count, or "All clear" — the same
+readout from `agents()` in both views. The one ribbon left is `Worktrees`, for
+checkouts with no repo space above them: 11 px medium label, its count, a hairline
+and a chevron that appears on hover. A folded space says
 how many rows it hides and how urgent the most urgent of them is. The panel's own heading is "Spaces" (or "Agents") at 11.5 px, the way
 Herdr's default lists read. Right-click opens the space menu (rename,
 new/open/remove worktree, close, new space), and an unopened checkout has its own
-menu (open it, remove it). Drag reorders inside a section; the chevron on the hovered row folds it.
+menu (open it, remove it). Drag reorders inside a group; the chevron on the hovered row folds it.
 With more than one machine the list is grouped by it — this computer first, then
 servers by name, each with a connection dot, its own `+`, the `hc machine login …`
 command with Copy when one needs a login, and Connect when a machine was rebuilt.
@@ -341,9 +337,8 @@ and offers to make one.
 - Pinned places first, in the order the pins were made (a place whose space is
   gone keeps its line), then every space, with worktrees nested under their space
   on their branch mark and agents under theirs behind a `↳`. The active space wears the 2 px accent
-  spine wherever it appears — no separate `current` pill on top of it; in the
-  Pinned section a row also carries its state dot, since that section is not
-  named after a state. A space the person named something other
+  spine wherever it appears — no separate `current` pill on top of it; a pinned
+  row also carries its state dot, since no section name says the state. A space the person named something other
   than its folder shows the real folder name in the same quiet badge, beside the
   branch's, in the sheet; the sidebar row keeps the branch alone. The sheet
   draws the same row language at dialog scale: a 20 px mark, a 13 px name with
@@ -353,12 +348,11 @@ and offers to make one.
   on takes the accent wash and nothing else — no border, so moving between rows
   never nudges their text; the focused agent keeps the neutral `selected` fill;
   the active place keeps the 2 px spine, and its neutral fill only when no agent
-  inside it has the window. Its sections lead with a
-  5 px state dot (blocked, done, working, idle, pinned), a count pill and a
-  hairline; the search well is a 42 px field with an accent ring while it has
-  the keyboard.
+  inside it has the window. The search well is a 42 px field with an accent ring
+  while it has the keyboard.
 - The header is a live summary: how many spaces, then one clickable chip per
-  state that has something in it (`2 need you`, `1 working`). A chip is also the
+  state that has something in it (`2 need you`, a spinner and its count for
+  working, `1 done`). A chip is also the
   filter it names, so the fastest way to the blocked work is one click and Enter.
   Its New space hint comes from the keymap and prefers Ctrl when both
   `Ctrl+Shift+N` and `Alt+Shift+N` are bound, so it reads `Ctrl+Shift+N`; the top
@@ -404,12 +398,12 @@ and offers to make one.
 - The footer of the sheet is its own cheat line: `↵ switch`, `^J/^K move`,
   `^R rename`, `^A worktree`, `^P unpin`/`^P pin`, `^⇧J/^⇧K reorder`.
 - **A step is one row in the group, and only a space steps.** A group is the
-  Pinned ribbon or one status section. A pinned row steps through the ribbon's
+  pins or one status. A pinned row steps through the pin
   slots, one per pin, in the order the pins were made: a pin whose space has
   exited keeps its row, so the step passes it too (skipping it made the press
-  after it jump two rows at once). A status section steps in the app's order
-  inside that section. Neither view steps across a group edge: the ribbon and a
-  status section are rebuilt from their own lists, so a row put across one would
+  after it jump two rows at once). An unpinned row steps in the app's order
+  inside its own status. Neither view steps across a group edge: the pin list and
+  a status group are rebuilt from their own lists, so a row put across one would
   not stay there, and a reorder never pins or unpins (that is `Ctrl+P` alone).
   The step reads `aimedReorder()`, not `spaces()`: a `space.move` lands
   asynchronously, and reading the app's order twice within one frame aimed two
@@ -635,7 +629,7 @@ so read the file, never a copy of its hex values.
   sidebar to the right and back, `Ctrl+Shift+D` opens a new-worktree dialog.
 - `Alt+F` then typing `herd` narrows the sheet to matching spaces and agents;
   `↑`/`↓` move the highlight; `Enter` switches; `Ctrl+P` pins the highlighted row
-  and it appears under `Pinned` at the top. The pin mark shows on the highlighted
+  and it appears at the top. The pin mark shows on the highlighted
   or hovered row and clicking it runs the same action; `Ctrl+D` on an agent
   opens the confirmation instead of closing it.
 - `node tests/bindings.test.mjs` passes: every key in `keys.json` has a row in
