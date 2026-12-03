@@ -5,11 +5,11 @@ tabs in a quiet command bar, the Herdr mark and the find sheet at the top left,
 and every action on a key, from anywhere in the window.
 
 <p align="center">
-  <img src="preview.png?v=6" alt="The find sheet over the workspace" width="49%">
   <img src="preview-workspace.png?v=1" alt="The workspace with a full-screen terminal in the active tab" width="49%">
+  <img src="preview.png?v=6" alt="The find sheet over the workspace" width="49%">
 </p>
 
-*Left: the find sheet over the workspace. Right: a full-screen terminal in the active tab, with the space list, worktrees and agents beside it.*
+*Left: a full-screen terminal in the active tab, with the space list, worktrees and agents beside it. Right: the find sheet over the workspace.*
 
 ## The search sheet — `Alt+F`
 
