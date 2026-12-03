@@ -101,12 +101,12 @@ function toggleSidebar() {
   const sidebar = find(layout(), "sidebar");
   if (!sidebar) return;
   if (sidebar.hidden) {
-    const saved = shared("sidebar.width") ?? 268;
+    const saved = shared("sidebar.width") ?? 223;
     run("layout.show", { id: "sidebar" });
-    run("layout.resize", { id: "sidebar", px: saved < 160 ? 268 : saved });
+    run("layout.resize", { id: "sidebar", px: saved < 160 ? 223 : saved });
     return;
   }
-  setShared("sidebar.width", sidebar.size?.px ?? 268);
+  setShared("sidebar.width", sidebar.size?.px ?? 223);
   run("layout.hide", { id: "sidebar" });
 }
 
@@ -912,18 +912,15 @@ export class Sidebar extends Workspace {
     return changed;
   }
 
-  // The tag and the counts sit right after the name: the branch when the branch is
-  // worth saying (not the name's own, not master/main, which nearly every space is
-  // on), else the repo when the person named the space something other than its
-  // folder. One badge, never two — a 268 px row cannot hold more without pushing the
-  // name aside — and a place reads the same way in both lists.
-  gitTag(g, tree, name) {
+  // The branch and the counts sit right after the name: the branch when it says
+  // something the name does not (not the name's own, not master/main, which
+  // nearly every space is on). The folder name lives in the find sheet, where
+  // there is room for it; a row here keeps one badge only.
+  gitTag(g, name) {
     const raw = g?.branch ?? "detached";
     const same = (a) => a.toLowerCase() === name.toLowerCase();
     const branch = same(raw) || raw === "master" || raw === "main" ? "" : raw;
-    const repo = tree || same(g?.name ?? "") ? "" : g?.name;
-    if (branch) return { text: branch, kind: "branch" };
-    return repo ? { text: repo, kind: "repo" } : null;
+    return branch ? { text: branch, kind: "branch" } : null;
   }
 
   // Only the counts take the row's slack: a branch coming and going never moves
@@ -932,8 +929,7 @@ export class Sidebar extends Workspace {
     const count = (n, glyph, tone) => div().w(20).flex_none().text_right().text_size(10)
       .font_medium().text_color(tone).child(`${glyph}${n}`);
     return h_flex()
-      .flex_auto()
-      .min_w(0)
+      .flex_none()
       .gap(4)
       .justify_end()
       .items_center()
@@ -1261,7 +1257,7 @@ export class Sidebar extends Workspace {
     const was = focused()?.terminal;
     if (was) this.returnTerminal = was;
     const saved = shared("sidebar.width");
-    const wide = typeof saved === "number" && saved >= 160 ? saved : 268;
+    const wide = typeof saved === "number" && saved >= 160 ? saved : 223;
     if (node.hidden) {
       run("layout.show", { id: "sidebar" });
       run("layout.resize", { id: "sidebar", px: wide });
@@ -2354,6 +2350,12 @@ const when = this.since(a);
         // keyboard or the pointer. Notify only when the row changes, not on
         // every mouse move across the same row.
         const hovered = (this.kbPaint && this.sel === id) || this.hoverRow === id;
+        const foldable = kids.length > 0 || worktreesOf(s).length > 0 || checkoutsOf(s).length > 0;
+        // The row's background while the pointer is on it, so an overlay control
+        // covers its own stretch instead of the badges showing through.
+        const rowBg = s.active && !focusedIn(s) ? t.selected
+          : this.kbPaint && this.sel === id ? wash(t.accent, "26")
+            : t.hover;
         return h_flex()
           .id(id)
           .relative()
@@ -2486,27 +2488,39 @@ const when = this.since(a);
               : div().w(18).flex_none().flex().items_center().justify_center()
                 .child(div().size(9).flex_none().rounded(3).bg(fill))
           ))
-          // The name comes first and keeps its room up to 120 px; the badge gives
-          // way, so a tag never truncates the place it belongs to.
-          .child(div().flex_none().max_w(120).truncate().text_size(12)
+          // The name comes first and keeps its room up to 120 px; past that it
+          // truncates like any other label instead of running under the counts.
+          .child(div().flex_shrink(1).min_w(0).max_w(120).truncate().text_size(12)
             .when(s.active, (el) => el.font_medium())
             .text_color(s.active ? t.foreground : wash(t.foreground, "e6")).child(label))
-          // The tag sits right against the name, so the row reads as one line:
-          // "workspace [herdr-app]". It shrinks like a label, never pushing the
-          // name out or leaving the row.
+          // The branch tag sits right against the name, so the row reads as one
+          // line: "cliamp [test]". It shrinks like a label, never pushing the
+          // name out.
           .when(!removal && Boolean(g), (el) => {
-            const tag = this.gitTag(g, tree, label);
-            return el.when(Boolean(tag), (row) => row.child(placeBadge(t, tag.text, tag.kind).flex_shrink_1().min_w(0)));
+            const tag = this.gitTag(g, label);
+            return el.when(Boolean(tag), (row) => row.child(
+              placeBadge(t, tag.text, tag.kind).flex_shrink(0.3)
+            ));
           })
-          // The tail takes the row's slack, so the fold and the pin sit at the end.
-          // A place without git yet (a new space, a folder outside a repo) has no
-          // tail: the spacer does that job, or the pin lands mid-row. A removal
-          // takes the tail's place: the row is saying what is happening.
+          // The counts sit right after the branch, at their own width: a tail that
+          // grew with the row used to eat the width the name and its badge needed.
+          // A place without git yet (a new space, a folder outside a repo) gets the
+          // spacer instead. A removal takes the tail's place: the row is saying
+          // what is happening.
           .when(!removal, (el) => el.child(g ? this.gitTail(g, t) : div().flex_1()))
           .when(Boolean(removal), (el) => el.child(div().flex_1()).child(removalTag(t, removal)))
           .when(hidden > 0, (el) => el.child(countPill(t, hidden, topTone)))
-          .child(div().size(18).flex_none().flex().items_center().justify_center()
-            .when((kids.length > 0 || worktreesOf(s).length > 0 || checkoutsOf(s).length > 0) && hovered, (el) => el.child(div()
+          // The slack goes after the counts, so the fold and the pin stay at the
+          // row's end without taking room from the name. (A row without git
+          // already has its spacer.)
+          .when(!removal && Boolean(g), (el) => el.child(div().flex_1()))
+          // A row at rest gives all of its width to the name and its tags: only
+          // the fold keeps a slot (it is the way into a space's contents), and
+          // both buttons are only painted while the pointer or the keyboard is
+          // on the row. The pin rides over the row's end instead of holding
+          // space no one is using.
+          .when(foldable, (el) => el.child(div().size(18).flex_none().flex().items_center().justify_center()
+            .when(hovered, (slot) => slot.child(div()
             .id(`sfold-${s.id}`)
             .size(18)
             .flex_none()
@@ -2523,20 +2537,20 @@ const when = this.since(a);
             // The row opens when its own press ends here; stop the matching
             // release too, so folding never doubles as opening the space.
             .on_mouse_up("left", (_e, cx) => cx.stop_propagation())
-            .child(svg(`mods/icons/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none().text_color(t.dim)))))
+            .child(svg(`mods/icons/chevron-${open ? "down" : "right"}.svg`).size(10).flex_none().text_color(t.dim))))))
           // A pin shows on a pinned space, and on the row the keyboard is on.
-          // Showing it for whichever row the pointer crossed rebuilt the whole
-          // sidebar on the way past. A pin belongs to a space: a worktree is a
-          // checkout drawn under its repo, not a place of its own to keep.
-          .child(div().w(18).flex_none().flex().items_center().justify_center()
-            .when(!tree && !linked && hovered, (el) => el.child(div()
+          // A pin belongs to a space: a worktree is a checkout drawn under its
+          // repo, not a place of its own to keep.
+          .when(!tree && !linked && hovered, (el) => el.child(div()
+            .absolute().top(0).bottom(0).right(foldable ? 24 : 3)
+            .flex().items_center().rounded(5).bg(rowBg).child(div()
             .id(`spin-${s.id}`)
             .size(18)
             .flex_none()
             .rounded(5)
             .flex().items_center().justify_center()
-            .text_color(pin ? (hovered ? t.accent : wash(t.accent, "8c")) : t.muted)
-            .when(Boolean(pin) && hovered, (x) => x.bg(wash(t.accent, "14")))
+            .text_color(pin ? t.accent : t.muted)
+            .when(Boolean(pin), (x) => x.bg(wash(t.accent, "14")))
             .cursor_pointer()
             .hover((x) => x.bg(wash(t.foreground, "10")).text_color(t.foreground))
             .tooltip(pin ? "Unpin space" : "Pin space to the top")
@@ -2545,7 +2559,7 @@ const when = this.since(a);
               this.setPin(s);
               cx.notify();
             })
-            .child(svg(`mods/icons/${pin && hovered ? "pin-off" : "pin"}.svg`).size(12)))));
+            .child(svg(`mods/icons/${pin ? "pin-off" : "pin"}.svg`).size(12)))));
       };
 
       const checkoutRow = (s, c) => {
@@ -2608,6 +2622,9 @@ const when = this.since(a);
           : marks === "letter" ? (MARK[tone] ?? t[tone] ?? t.dim) : (t[tone] ?? MARK[tone] ?? t.dim);
         const name = pinLabel(p);
         const rowHovered = (this.kbPaint && this.sel === key) || this.hoverRow === key;
+        // A pinned place stays read while its space is closed, so it can still
+        // say which branch it is on.
+        const g = this.git?.[`${p.machine ?? ""}${SEP}${tidyPath(p.folder ?? "")}`] ?? null;
         return h_flex()
           .id(key)
           .relative()
@@ -2639,6 +2656,12 @@ const when = this.since(a);
               .child(div().size(9).flex_none().rounded(3).bg(color)))
           .child(div().flex_shrink(1).min_w(30).max_w(150).truncate().text_size(12)
             .text_color(wash(t.foreground, "e6")).child(name))
+          .when(Boolean(g), (el) => {
+            const tag = this.gitTag(g, name);
+            return el.when(Boolean(tag), (row) => row.child(
+              placeBadge(t, tag.text, tag.kind).flex_shrink(0.3)
+            ));
+          })
           .when(Boolean(p.machine), (el) => el.child(div().max_w(60).truncate().text_size(10).text_color(t.dim).child(p.machine)))
           .child(div().flex_1())
           .child(rowHovered ? svg("mods/icons/pin-off.svg").size(12).flex_none().text_color(t.accent) : div().w(12).flex_none());

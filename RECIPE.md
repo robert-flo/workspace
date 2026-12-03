@@ -16,13 +16,13 @@ hidden — there is no compact rail.
 
 Left to right:
 
-**The sidebar**, 268 px wide, `chrome` background, no divider of its own (the
+**The sidebar**, 223 px wide, `chrome` background, no divider of its own (the
 window edge is its edge), not resizable by its edge — it collapses instead.
 
 - **The top row**, 46 px, `chrome` background, dragging the window: the Herdr
   mark inside the search pill — "Search anything", `alt F` in a keycap at the
   right — which opens the find sheet, then one 28 px button that hides the
-  sidebar. The pill and the button stop the press, so a click stays a click.
+  sidebar. Under 240 px the label becomes "Search" so the keycap still fits. The pill and the button stop the press, so a click stays a click.
 - **The list header** (top, 2.15 weight, min 90 px): a 40 px row — 6 px above the
   label, 5 below — with a `9.5 px` semibold muted `Spaces` label, a count pill,
   and one 28 px `+` button — new space, with a tooltip and no text. It carries no
@@ -147,12 +147,12 @@ space under its checkout, and its agents nested under it. The rows are drawn the
 way Herdr's own spaces list draws them: a 9 px rounded colour chip from the
 theme's palette (or, in Settings > Look, an 18 px tile with the space's initial),
 a branch icon for a worktree, the name as given, and right after
-it, only where it is unusual, one quiet badge in the find sheet's style — the
-branch with its branch mark, or the real folder name with a folder mark when the
-person named the space something else —
-with `↑ahead`/`↓behind` in fixed slots at the row's end so a branch coming and going
-never moves the counts. The name keeps its room up to 120 px; the badge gives way
-and truncates inside its pill. A worktree, an
+it, only where it is unusual, one quiet branch badge in the find sheet's style —
+the branch with its branch mark — with `↑ahead`/`↓behind` in fixed slots after it
+so a branch coming and going never moves the counts. The name keeps its room up to
+120 px, then truncates rather than run under them. The folder name rides beside
+the branch in the find sheet, which has the room for both; a sidebar row keeps
+the branch alone. A worktree, an
 unopened checkout and a nested agent are marked with the same quiet `↳` as the
 find sheet, one glyph in front of the icon instead of a ladder of hairlines; the space in use wears a 2 px accent spine (and an
 accent ring on its tile when marks are letters), and a pinned row carries its state dot beside its name
@@ -292,7 +292,7 @@ and offers to make one.
   terminal, whatever state it is in.
 - The sidebar never folds to a rail. A hidden sidebar opens at `shared("sidebar.width")`,
   which the panel keeps at the last width it settled at; a remembered width below 160 px
-  is treated as 268. Focusing a sidebar that is already shown leaves its width alone. The
+  is treated as 223. Focusing a sidebar that is already shown leaves its width alone. The
   footer keeps its machine name and both controls at every width.
 
 **In the panes**
@@ -329,7 +329,8 @@ and offers to make one.
   wherever it appears; in the Pinned section a row also carries its state dot,
   since that section is not named after a state. A space the person named
   something other than its folder shows the real folder name in the same quiet
-  badge, beside the branch's.
+  badge, beside the branch's, in the sheet; the sidebar row keeps the branch
+  alone.
 - The header is a live summary: how many spaces, then one clickable chip per
   state that has something in it (`2 need you`, `1 working`). A chip is also the
   filter it names, so the fastest way to the blocked work is one click and Enter.
@@ -412,7 +413,7 @@ The layout, `layouts/workspace.json` (a clone of Herdr's `main`, 0.1.14):
 row root                     background canvas · theme {light,dark: omarchy}
                              terminal_padding [16,14] · titlebar none
                              traffic_lights [12,16]
-├─ column sidebar            268 px · min 160 · max 480 · background chrome ·
+├─ column sidebar            223 px · min 160 · max 480 · background chrome ·
 │  │                         resizable false
 │  ├─ block sidebar-top     mod sidebar-top · 46 px · window_drag
 │  ├─ block agents          mod agents-list · props {sidebar:true} · min 90
@@ -608,7 +609,7 @@ so read the file, never a copy of its hex values.
 - A terminal running `ls` keeps its terminal icon (no purple flash); an agent
   keeps its program's mark.
 - `Ctrl+Shift+B` hides the sidebar and shows it again at its remembered width;
-  an old width below 160 px falls back to 268. No edge tab, no rail, no drag.
+  an old width below 160 px falls back to 223. No edge tab, no rail, no drag.
 - Right-clicking the sidebar opens the two-row menu with `Ctrl+Shift+M` and
   `Ctrl+Shift+B` beside the rows; right-clicking a terminal row opens Herdr's
   pane menu aimed at that row's pane.

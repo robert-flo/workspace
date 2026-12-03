@@ -74,15 +74,15 @@ function showSidebar() {
   // command that asks the bar to show the list — snap it to an older size.
   if (!node.hidden) return;
   run("layout.show", { id: "sidebar" });
-  const saved = shared("sidebar.width") ?? 268;
-  run("layout.resize", { id: "sidebar", px: saved < 160 ? 268 : saved });
+  const saved = shared("sidebar.width") ?? 223;
+  run("layout.resize", { id: "sidebar", px: saved < 160 ? 223 : saved });
 }
 
 function toggleSidebar() {
   const node = find(layout(), "sidebar");
   if (!node) return;
   if (node.hidden) return showSidebar();
-  setShared("sidebar.width", node.size?.px ?? 268);
+  setShared("sidebar.width", node.size?.px ?? 223);
   run("layout.hide", { id: "sidebar" });
 }
 

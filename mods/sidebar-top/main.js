@@ -7,7 +7,7 @@
 
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { theme, run, layout, shared, setShared, window } from "herdr";
+import { theme, run, layout, shared, setShared, settings, window } from "herdr";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -23,7 +23,7 @@ function find(node, id) {
 function hideSidebar() {
   const node = find(layout(), "sidebar");
   if (!node || node.hidden) return;
-  setShared("sidebar.width", node.size?.px ?? 268);
+  setShared("sidebar.width", node.size?.px ?? 223);
   run("layout.hide", { id: "sidebar" });
 }
 
@@ -53,8 +53,14 @@ export default class SidebarTop extends View {
     const w = window();
     const lights = w?.platform === "macos" && !w?.fullscreen;
     // The key hint gives way first, as in the app's own search: the label keeps
-    // its room in a narrow sidebar, and Alt+F is still on the tooltip.
-    const hint = (this.width || 268) >= 200;
+    // its room in a narrow sidebar, and Alt+F is still on the tooltip. Below
+    // 240 px the longer label no longer fits beside the hint, so it becomes the
+    // one word the pill is for rather than an ellipsis.
+    // `on_size_change` reports window pixels; the widths this file reasons about
+    // are the layout's own, so the zoom comes back out first.
+    const px = (this.width || 223) / (settings().zoom ?? 1);
+    const hint = px >= 200;
+    const label = px >= 240 ? "Search anything" : "Search";
     return h_flex()
       .id("sidebar-top")
       .size_full()
@@ -88,7 +94,7 @@ export default class SidebarTop extends View {
             run("mod.open", { name: "agents-list" });
           })
           .child(image("frame/welcome/herdr.png").size(16).rounded(4).flex_none())
-          .child(div().flex_1().min_w(0).truncate().text_size(12.5).child("Search anything"))
+          .child(div().flex_1().min_w(0).truncate().text_size(12.5).child(label))
           .when(hint, (el) => el.child(keycap(t, "alt F")))
       )
       // The one control for the sidebar's two states, next to the search.

@@ -49,7 +49,7 @@
         }
       ],
       "size": {
-        "px": 268
+        "px": 223
       },
       "min": 160,
       "max": 480,
@@ -134,7 +134,7 @@
                       }
                     }
                   ],
-                  "active": "files"
+                  "active": "changes"
                 }
               ],
               "size": {

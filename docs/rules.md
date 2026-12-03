@@ -7,7 +7,7 @@ is the mechanics. If the code and this file disagree, stop and ask — do not pi
 ## 1. The window
 
 - It is **one layout** (`layouts/workspace.json`). The sidebar has **two states**: shown
-  at the width it remembers (268 px by default), or hidden. There is no compact rail.
+  at the width it remembers (223 px by default), or hidden. There is no compact rail.
   Switching states must never restart a mod, reset a list, or lose a selection.
 - **shown** — the sidebar, whose 46 px top row carries the Herdr mark, the find-sheet
   pill and the button that hides it, plus the 46 px command bar. The sidebar is not
@@ -274,14 +274,14 @@ herdr-app check mods/worktrees
   hover/focus, not a permanent keycap. Both views read the same keymap for that hint.
 - Counts use one pill in both views. A space is tagged with the find sheet's quiet
   badge, never grey leftover text: the branch when the branch says something the name
-  does not; the real folder name when the person named the space something else, or when
-  a pinned place's shell has moved into another folder (the name stays pinned, the tag
-  says where it went). Each
+  does not (the sidebar's only badge), and the real folder name beside it in the
+  sheet, where there is room for both — or when a pinned place's shell has moved into
+  another folder (the name stays pinned, the tag says where it went). Each
   carries its own mark (a branch, a folder), so a tag never reads as part of the name
   and the two can sit side by side in the sheet. The
-  tag sits right against the name, never floating at the row's end. The sidebar shows
-  one (the branch, else the folder); the sheet has room for the folder and the branch
-  together. The **focused agent** is the filled row, in both list
+  tag sits right against the name, never floating at the row's end. A sidebar row
+  shows the branch alone; the folder name belongs to the sheet. The **focused agent**
+  is the filled row, in both list
   styles and in the find sheet: clicking an agent highlights the agent, not just its space
   or worktree. The sheet's left spine belongs to the active space/worktree, never to the
   keyboard-selected row.
