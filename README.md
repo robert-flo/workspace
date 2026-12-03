@@ -5,8 +5,8 @@ tabs in a quiet command bar, the Herdr mark and the find sheet at the top left,
 and every action on a key, from anywhere in the window.
 
 <p align="center">
-  <img src="preview-workspace.png?v=1" alt="The workspace with a full-screen terminal in the active tab" width="49%">
-  <img src="preview.png?v=6" alt="The find sheet over the workspace" width="49%">
+  <img src="preview.png?v=8" alt="The workspace with a full-screen terminal in the active tab" width="49%">
+  <img src="preview-find.png?v=1" alt="The find sheet over the workspace" width="49%">
 </p>
 
 *Left: a full-screen terminal in the active tab, with the space list, worktrees and agents beside it. Right: the find sheet over the workspace.*
@@ -66,7 +66,7 @@ beside it hides the sidebar, which reappears at the width it remembered.
   place it made, so it never sits over the new space with an old list.
 - **Pins first**, then the rest. Click a row to go there, right-click for its
   menu.
-- **Settings > Look.** This layout's own choices: pane gaps (off by default, a 1 px seam; 4, 8 or 12 open it),
+- **Settings > Look.** This layout's own choices: pane gaps (off by default, a 1 px seam; 4, 8 or 12 widen it),
   space marks (a colour chip or the lettered tile, in the sidebar, the sheet and the bar) and helpers (shown or folded).
 - **A bar of its own.** When a list outgrows its box, a 3 px accent thumb runs
   down its edge — no track, 4 px under the pointer — and the keyboard keeps its

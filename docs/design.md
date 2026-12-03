@@ -78,7 +78,8 @@ copied whole from the app so a refresh after a Herdr update is one copy.
 
 ## Do's and Don'ts
 
-- Do keep every count in the same pill. Keep the three marks distinct: the
+- Do keep row and group counts in the same pill; the sidebar's total is quiet
+  text beside `Spaces`. Keep the three marks distinct: the
   keyboard's row takes the accent wash, the focused agent the neutral selected
   fill, and the active place only its spine and heavier name (its fill returns
   only when no agent inside it has the window). The sheet opens with its first

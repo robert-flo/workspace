@@ -105,11 +105,11 @@ Agent activity lives on the Pinned header, not in the bar.
 **Settings > Look.** The layout declares three choices of its own: **Pane gaps**
 (Off / 4 / 8 / 12, Off by default), **Space marks** (Color / Letter, Color by
 default) and **Helpers** (Show / Folded, Show by default). Off leaves the 1 px
-seam; the others open the gap and round every pane. Pane gaps patches the
-pane frame's gap through the layout's `set` map; the other two are read live by
-the sidebar and its find sheet (`layoutOptions()`), so the marks change in both
-views — and in the bar's identity — without a restart, and a fold the person
-makes is kept.
+seam; the others widen the gap. Every pane stays an 11 px rounded card. Pane
+gaps patches the pane frame's gap through the layout's `set` map; the other two
+are read live by the sidebar and its find sheet (`layoutOptions()`), so the
+marks change in both views — and in the bar's identity — without a restart, and
+a fold the person makes is kept.
 
 The whole window has no title bar; on macOS the traffic lights sit at (12, 16).
 The sidebar's chrome drags the window, while its rows and buttons stop the
@@ -127,9 +127,9 @@ Corners are 4 px for chips, 8 px for controls and rows, 11 px for cards — the
 sidebar keeps its older, subtler 5 / 6 / 7 px radii. A space is marked by a
 colour chip by default (9 px, gently rounded, in the theme's palette); Settings
 > Look switches it to the lettered tile, whose white initials sit on its solid
-colour. Counts are always the same quiet pill, and
-selection is the filled focused agent row; the active space keeps its spine and
-heavier name.
+colour. Row and group counts are always the same quiet pill; the sidebar's
+total is quiet 10 px text beside `Spaces`. Selection is the filled focused agent
+row; the active space keeps its spine and heavier name.
 The only looping motion is the slow breath of a `Needs you` chip.
 
 ## How it behaves
