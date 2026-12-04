@@ -6,7 +6,7 @@
   },
   "type": "row",
   "divider": {
-    "width": 0.5,
+    "width": 0,
     "color": "border"
   },
   "children": [
