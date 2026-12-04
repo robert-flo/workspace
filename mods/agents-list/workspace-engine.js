@@ -1212,6 +1212,24 @@ export function pinRows(all = spaces()) {
   return pinnedList().map((p) => ({ p, s: (p.id ? (live.get(p.id) ?? null) : (at(p) ?? null)) }));
 }
 
+// The live space a pin's row opens: its space by id, but only while that space
+// still stands at the place the pin names. A space that moved into a worktree is
+// the checkout row under its repo, not the pin's place — the pin keeps the
+// folder it was made for (the repo's main checkout), so its row opens a shell
+// there. A pin made in the checkout itself names that path, so its worktree
+// space is still the place, and it follows a move into another checkout.
+export function pinPlace(p, all = spaces(), isWorktree = () => false) {
+  const own = p?.id ? all.find((s) => s.id === p.id) : null;
+  if (!own) return null;
+  const folder = norm(p?.folder ?? "");
+  if (!folder) return own;
+  const rec = spaceRecord(own);
+  if (!(rec?.isWorktree || isWorktree(own))) return own;
+  // A folder inside the repo's main checkout is that repo's place, even after
+  // its space moved into a branch; a pin made outside it names the checkout.
+  return rec?.main && inside(folder, norm(rec.main)) ? null : own;
+}
+
 // What both headers count: places to work, never agents and never a checkout
 // hung under its repo. A pin is a place whether or not its space is open: its
 // row stays, and a click starts a shell in the folder, so a pinned place whose
@@ -1571,10 +1589,11 @@ export class Workspace extends View {
       && (fresh.machine ?? null) === (p.machine ?? null)
       && (fresh.id ? fresh.id === p.id : !p.id);
     // The one space this pin's place holds that no other pin has claimed.
+    const released = new Set();
     const claim = (p) => {
       if (!p.folder) return null;
       if (p.id && !openedFor(p)) return null;
-      const at = all.filter((s) => !held.has(s.id)
+      const at = all.filter((s) => !held.has(s.id) && !released.has(s.id)
         && (s.machine ?? null) === (p.machine ?? null)
         && norm(place(s) ?? "") === norm(p.folder));
       return at.length === 1 ? at[0] : null;
@@ -1582,7 +1601,21 @@ export class Workspace extends View {
     let changed = false;
     let usedOpening = false;
     for (const p of list) {
-      const here = p.id ? byId.get(p.id) : null;
+      const bound = p.id ? byId.get(p.id) : null;
+      const rec = bound ? spaceRecord(bound) : null;
+      // A pin at a repo does not belong to the checkout its space moved into:
+      // that space is the worktree row under the repo. Let the pin go, so its
+      // row stands for the main checkout and the next click opens a shell there.
+      const folder = norm(p.folder ?? "").replace(/\/+$/, "");
+      const repo = norm(rec?.main ?? "").replace(/\/+$/, "");
+      const movedToCheckout = Boolean(bound) && Boolean(rec?.isWorktree)
+        && Boolean(repo) && (folder === repo || folder.startsWith(`${repo}/`));
+      if (movedToCheckout) {
+        p.id = null;
+        released.add(bound.id);
+        changed = true;
+      }
+      const here = movedToCheckout ? null : bound;
       // A pin taken before pins kept their repo learns it while the space is
       // still here, so its checkouts can stay listed when the space goes.
       if (here && !p.repo) {
@@ -1986,17 +2019,17 @@ export class Workspace extends View {
       this.openSpace(r.s);
     } else if (r.kind === "pin") {
       const p = r.pin;
-      // The pin's own space first, by id. A pin keeps the space it was pinned
-      // from: its shell may `cd` out of the folder, and the folder may hold no
-      // space of its own, but the row still means that space. Looking the
-      // folder up instead found another space — or none, and opened a duplicate
-      // in a place that already had one.
-      const own = p.id ? spaces().find((x) => x.id === p.id) : null;
+      // The pin's own space first, by id, but only while it is still the place
+      // the pin names. A space that moved into a worktree is drawn as that
+      // checkout under its repo, so the pin row opens its own folder (the main
+      // checkout) instead of following the space into the branch.
+      const own = pinPlace(p, spaces(), (x) => this.isWorktree(x));
       // A place with no space of its own: another space actually standing in
       // that folder is that place. Go to it and give the pin to it, so one place
       // has one row. A space merely made in the folder but working elsewhere is
       // not there (`spaceAt` reads the live place, never the made-in folder).
-      const existing = own ? null : spaceAt(p.folder, p.machine ?? null);
+      const found = own ? null : spaceAt(p.folder, p.machine ?? null);
+      const existing = found && !this.isWorktree(found) ? found : null;
       if (own) {
         setShared("pin.opening", null);
         this.openSpace(own);

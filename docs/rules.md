@@ -81,6 +81,10 @@ Terminology used in this file:
 - A pin is a **place**, not a folder label: its name survives a `cd`, and a shell started
   from it opens in its folder. A pin keeps its slot; reopening it comes back to that slot.
   If its space is gone, open by folder; otherwise open the space by id.
+- **A pin at a repo opens the repo, not a branch.** When the pinned space moves into a
+  worktree, that space is the checkout row under its repo (see §6); the pin still names the
+  main checkout it was made for, so its row opens a shell there, never `feat/…`. Only a pin
+  made inside that checkout names the worktree and opens it.
 - **A pinned worktree keeps its checkout.** A pin is also the promise that the place stays
   put: a pinned space standing in a worktree keeps its worktree record wherever its shell
   `cd`s — into the main checkout, a subfolder, another repo, or a folder with no repo. Only

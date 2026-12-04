@@ -283,6 +283,23 @@ const check = (label, ok, extra = "") => {
   check("palette: a pin whose own folder has no space stays",
     pins.length === 1 && pins[0].id === "dead", JSON.stringify(pins));
 
+  // A pin at the repo does not stay bound to the space that moved into a
+  // worktree: the main checkout is the place it names, so it takes the space
+  // standing there (and the worktree keeps its own row under the repo).
+  const MAIN = "/work/reel";
+  const WT = "/work/reel-go-rewrite";
+  pins = [{ id: "w", folder: MAIN, machine: null, name: "reel" }];
+  live = [
+    { id: "w", folder: MAIN, cwd: WT, machine: null },
+    { id: "m", folder: MAIN, cwd: MAIN, machine: null },
+  ];
+  pinRecord = { groupKey: "m\u001f/work/reel", main: MAIN, worktreePath: WT, root: WT, branch: "feat/go-rewrite", isWorktree: true };
+  p = make();
+  p.bindPins();
+  check("palette: a repo pin lets go of the worktree its space moved into",
+    pins.length === 1 && pins[0].id === "m", JSON.stringify(pins));
+  pinRecord = null;
+
   // The row must promise what the click gives: an unnamed pin opens a space that
   // Herdr names after the folder, so that is what the row says.
   const pinLabel = new Function("base",
@@ -378,6 +395,59 @@ check("palette: a closed pin wears its saved colour",
   read = spaceRead({ ...s, cwd: "/home/me/reel" }, { [`${SEP}/home/me/reel`]: link }, []);
   check("space read: a linked checkout read answers as linked",
     read?.key === reel.repo && read.linked === true, JSON.stringify(read));
+}
+
+// A pin at a repo opens the repo, not a worktree its space moved into. The
+// failure this guards against: the reel pin kept the id of the space that had
+// moved into feat/go-rewrite, so Enter on "reel" opened the branch.
+{
+  const SEP = "\u001f";
+  const MAIN = "/home/me/reel";
+  const WT = "/home/me/reel-go-rewrite";
+  const tidy = (p) => (p ?? "").replace(/\\/g, "/").replace(/\/+$/, "");
+  const inside = (p, dir) => p === dir || p.startsWith(dir.replace(/\/+$/, "") + "/");
+  const record = (s) => (s?.id === "w"
+    ? { groupKey: SEP + MAIN, main: MAIN, worktreePath: WT, root: WT, branch: "feat/go-rewrite", isWorktree: true }
+    : null);
+  const isWorktree = (s) => s?.id === "w";
+  const pinPlace = new Function("spaces", "spaceRecord", "norm", "inside", "isWorktree",
+    `${top("mods/agents-list/workspace-engine.js", "pinPlace")}; return pinPlace;`)(
+    () => [], record, tidy, inside, isWorktree);
+  const space = { id: "w", folder: MAIN, cwd: WT };
+  const pin = { id: "w", folder: MAIN, machine: null, name: "reel", named: false };
+  check("pin place: a pin at the repo does not open the worktree its space moved into",
+    pinPlace(pin, [space], isWorktree) === null, JSON.stringify(pinPlace(pin, [space], isWorktree)));
+  check("pin place: a pin made in that checkout still opens it",
+    pinPlace({ ...pin, folder: WT }, [space], isWorktree) === space);
+  check("pin place: a pin in a repo subfolder still opens the repo, not the branch",
+    pinPlace({ ...pin, folder: `${MAIN}/src` }, [space], isWorktree) === null);
+
+  // And the row opens that: a shell in the repo, never the worktree's space.
+  const openRowSrc = method("mods/agents-list/workspace-engine.js", "openRow");
+  const runOpen = (row) => {
+    const calls = [];
+    const ctx = {
+      removalForRow: () => null,
+      beforeOpen() {}, afterOpen() {},
+      openSpace: (s) => calls.push(["openSpace", s.id]),
+      spacePin: () => null,
+      bindPin: () => {},
+      isWorktree,
+    };
+    const fn = new Function("spaces", "panes", "run", "pinPlace", "spaceAt", "notify", "setShared",
+      `${openRowSrc}; return openRow;`)(
+      () => [space], () => [], (name, args) => calls.push([name, args]), pinPlace,
+      () => null, () => {}, () => {});
+    fn.call(ctx, row, null);
+    return calls;
+  };
+  let calls = runOpen({ kind: "pin", pin });
+  check("pin place: Enter on the repo pin starts a shell in the repo",
+    calls.length === 1 && calls[0][0] === "space.new" && calls[0][1]?.folder === MAIN,
+    JSON.stringify(calls));
+  calls = runOpen({ kind: "pin", pin: { ...pin, folder: WT } });
+  check("pin place: Enter on a pinned worktree opens that worktree",
+    calls.length === 1 && calls[0][0] === "openSpace" && calls[0][1] === "w", JSON.stringify(calls));
 }
 
 console.log(failures ? `\n${failures} failed` : "\nall pin checks passed");
