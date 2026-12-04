@@ -48,9 +48,9 @@ const norm = (p) => (p ?? "").replace(/\\/g, "/");
 const tidyPath = (p) => norm(p).replace(/\/+$/, "");
 const base = (p) => tidyPath(p).split("/").pop() ?? "";
 
-function engine() {
+function engine(pinned = false) {
   const workspace = { spacePins: {}, order: {}, dirty: false };
-  const factory = new Function("workspace", "tidyPath", "base", "place", "inside", "norm", "panes", "agentFolders", "listedCheckouts",
+  const factory = new Function("workspace", "tidyPath", "base", "place", "inside", "norm", "panes", "isPinned", "agentFolders", "listedCheckouts",
     `const asObject = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : null);
      ${constant("RANK")}
      ${lift("spaceRecord")}
@@ -65,7 +65,7 @@ function engine() {
   // The tests pass a pane snapshot explicitly; `place` mirrors the engine rule.
   const at = (s, ps) => (ps ?? []).find((p) => p.tab === s.tabs?.[0]?.id)?.cwd ?? s.folder ?? null;
   return { workspace, api: factory(workspace, tidyPath, base, at,
-    new Function("norm", `${constant("inside")}; return inside;`)(norm), norm, () => [], () => new Map(), () => []) };
+    new Function("norm", `${constant("inside")}; return inside;`)(norm), norm, () => [], () => pinned, () => new Map(), () => []) };
 }
 
 const space = { id: "s1", name: "wt", machine: null, folder: "/repo/.herdr/worktrees/repo/feat" };
@@ -106,6 +106,44 @@ const key = (main) => `\u001f${main}`;
   rec = api.spaceRecord(space);
   check("a different repository root re-pins the space",
     rec?.groupKey === key("/other/repo") && rec?.isWorktree === false && rec?.worktreePath === null,
+    JSON.stringify(rec));
+}
+
+// ---- a pinned worktree keeps its place wherever the shell goes -------------
+{
+  const { api } = engine(true);
+  const other = "/home/me/elsewhere/repo/feat2";
+  // Made in the main checkout, then used in the worktree — the reel space that
+  // demoted itself on a `cd`, taking the repo's worktree list with it.
+  const at = { id: "p1", name: "reel", machine: null, folder: MAIN, tabs: [{ id: "t" }] };
+  const ps = (cwd) => [{ tab: "t", terminal: "t7", cwd }];
+  api.pinSpace(at, { key: key(MAIN), main: MAIN, root: WT, branch: "feat", linked: true }, ps(WT));
+  let rec = api.spaceRecord(at);
+  check("a pinned space reads its checkout while it stands in the worktree",
+    rec?.worktreePath === WT && rec?.isWorktree === true, JSON.stringify(rec));
+  // The pinned shell cd's into the main checkout: the pin keeps its checkout.
+  api.pinSpace(at, { key: key(MAIN), main: MAIN, root: MAIN, branch: "main", linked: false }, ps(MAIN));
+  rec = api.spaceRecord(at);
+  check("a pinned worktree stays its checkout across a cd into the main checkout",
+    rec?.worktreePath === WT && rec?.isWorktree === true && rec?.branch === "feat",
+    JSON.stringify(rec));
+  // A subfolder of the main checkout reads the same way.
+  api.pinSpace(at, { key: key(MAIN), main: MAIN, root: MAIN, branch: "main", linked: false }, ps(`${MAIN}/internal`));
+  rec = api.spaceRecord(at);
+  check("a pinned worktree stays its checkout across a cd into a subfolder",
+    rec?.worktreePath === WT && rec?.isWorktree === true, JSON.stringify(rec));
+  // Another repository, a folder with no repo: the pinned checkout is still the place.
+  api.pinSpace(at, { key: key("/other/repo"), main: "/other/repo", root: "/other/repo", branch: "main", linked: false },
+    ps("/other/repo"));
+  rec = api.spaceRecord(at);
+  check("a pinned worktree keeps its checkout in another repository",
+    rec?.groupKey === key(MAIN) && rec?.worktreePath === WT && rec?.isWorktree === true,
+    JSON.stringify(rec));
+  // A different checkout of its own repo is where the shell really is: follow it.
+  api.pinSpace(at, { key: key(MAIN), main: MAIN, root: other, branch: "feat2", linked: true }, ps(other));
+  rec = api.spaceRecord(at);
+  check("a pinned worktree follows a move into another checkout of its repo",
+    rec?.worktreePath === other && rec?.branch === "feat2" && rec?.isWorktree === true,
     JSON.stringify(rec));
 }
 
@@ -249,10 +287,11 @@ const key = (main) => `\u001f${main}`;
   const prev = { groupKey: SEP + MAIN, main: MAIN, worktreePath: WT, root: WT, branch: "feat", isWorktree: true };
   const ps = [{ tab: "t", terminal: "t7", cwd: MAIN }];
   let wrote = null;
-  const pin = new Function("spaceRecord", "noteSpaceRecord", "place", "norm", "tidyPath", "inside", "agentFolders", "listedCheckouts", "SEP", "panes",
+  const pin = new Function("spaceRecord", "noteSpaceRecord", "place", "norm", "tidyPath", "inside", "isPinned", "agentFolders", "listedCheckouts", "SEP", "panes",
     `${lift("pinSpace")}; return pinSpace;`)(
     () => prev, (_id, next) => { wrote = next; return true; }, () => MAIN, norm, tidyPath,
     new Function("norm", `${constant("inside")}; return inside;`)(norm),
+    () => false,
     () => new Map([["t7", WT]]), () => [{ path: WT, main: false, on: null, repoMain: MAIN }], SEP, () => ps);
   pin(s, { key: SEP + MAIN, main: MAIN, root: MAIN, branch: "main", linked: false }, ps);
   check("a place whose agent works in a checkout does not become that checkout",

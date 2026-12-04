@@ -846,6 +846,13 @@ export function noteSpaceRecord(s, next) {
 // main checkout whose agent moved away and back, or whose label went away, is a
 // main place again: keeping the old checkout would strip the repo of the space
 // its worktrees hang under and orphan every row in the tree.
+//
+// A pinned space is the exception, because a pin is the promise that the place
+// stays where it was pinned. Its worktree record is held wherever its shell
+// wanders — another checkout of the same repo is followed, anything else keeps
+// the checkout it was pinned in. Without that, a `cd` into the main checkout or
+// a subfolder demoted the pinned place, and the worktrees it held fell out of
+// the Pinned row.
 export function pinSpace(s, read, ps = panes()) {
   if (!s?.id) return false;
   const prev = spaceRecord(s);
@@ -853,6 +860,22 @@ export function pinSpace(s, read, ps = panes()) {
   const at = norm(place(s, ps) ?? s.folder ?? "");
   const madeInMain = Boolean(s.folder) && inside(norm(s.folder), norm(read.main ?? ""));
   const movedOn = read.linked && !inside(at, norm(prev?.worktreePath ?? ""));
+  // A pinned worktree is the place the pin keeps. A linked read of its own repo
+  // is the checkout its shell stands in, so it is followed; every other read
+  // (the main checkout, a subfolder, another repo, no repo at all) leaves the
+  // record alone. Only a pin is this sticky: an unpinned space follows its shell.
+  if (prev?.isWorktree && prev.worktreePath) {
+    if (read.linked && read.key === prev.groupKey) {
+      return noteSpaceRecord(s, {
+        groupKey: read.key, main: read.main, worktreePath: tidyPath(read.root),
+        root: tidyPath(read.root), branch: read.branch, isWorktree: true,
+      });
+    }
+    if (isPinned(s)) {
+      const here = read.key === prev.groupKey && tidyPath(read.root) === tidyPath(prev.worktreePath);
+      return noteSpaceRecord(s, { ...prev, branch: here ? read.branch : prev.branch });
+    }
+  }
   // A shell in the repo's main checkout whose agent works in one of its
   // checkouts has not left a worktree behind: the place stays at the repo and
   // the checkout is where the agent is drawn. Holding the worktree here is what

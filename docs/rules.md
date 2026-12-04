@@ -81,6 +81,13 @@ Terminology used in this file:
 - A pin is a **place**, not a folder label: its name survives a `cd`, and a shell started
   from it opens in its folder. A pin keeps its slot; reopening it comes back to that slot.
   If its space is gone, open by folder; otherwise open the space by id.
+- **A pinned worktree keeps its checkout.** A pin is also the promise that the place stays
+  put: a pinned space standing in a worktree keeps its worktree record wherever its shell
+  `cd`s — into the main checkout, a subfolder, another repo, or a folder with no repo. Only
+  a move into another checkout of the same repo follows the shell. An unpinned worktree
+  space still follows its shell. `pinSpace` holds the record for a pinned space, so both
+  views keep the repo's worktrees under the pin; a `cd` must never demote it to an ordinary
+  space and drop its rows.
 - A pin that is gone still counts as a place (§10). A pinned worktree is a checkout, not an
   extra place — never count it twice.
 - The pin is an **action, not a badge**: it appears only on the row under the keyboard or the
@@ -312,6 +319,6 @@ herdr-app check mods/worktrees
   clear") lives on the fixed **Spaces** row, the one row that gathers every place. It
   is not in the command bar. Both views show the same states from `agents()`.
 
-The tests named `search`, `names`, `count`, `pins`, `pinned`, `reorder`, `removed`, `pending`,
+The tests named `engine`, `search`, `names`, `count`, `pins`, `pinned`, `reorder`, `removed`, `pending`,
 `sessions`, `split`, `children`, `worktree` and `stale-worktree` guard the rules above. If a rule here
 has no test, add one before changing the behaviour.
