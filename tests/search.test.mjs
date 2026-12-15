@@ -184,6 +184,56 @@ check("search: the agent is the hit, its space is not",
     JSON.stringify(found.map((r) => [r.kind, r.depth])));
 }
 
+// ---- a worktree hit of a closed pinned repo keeps its pin family ------------
+// Closing a repo's space leaves its pin row holding that repo's worktrees.
+// Searching a worktree's name or its agent must show the pin row above it,
+// never the checkout or agent alone at the top of the results. The rule belongs
+// to every repo, not to one folder or branch.
+for (const sample of [
+  {
+    name: "app", space: "feat/merge", title: "OC | merge export", q: "merge",
+    other: "feat/show", qOther: "show", agentQ: "merge export",
+  },
+  {
+    name: "site", space: "fix/nav", title: "OC | nav polish", q: "nav",
+    other: "feat/index", qOther: "index", agentQ: "nav polish",
+  },
+]) {
+  const checkoutSpace = { id: `${sample.name}-wt`, name: sample.space, folder: `/wt/${sample.name}`, machine: null, status: "working" };
+  const agent = { address: `${sample.name}-a`, space: checkoutSpace.id, space_name: sample.space, title: sample.title, app: "opencode", status: "working" };
+  const other = { c: { path: `/wt/${sample.other}`, branch: sample.other, main: false }, repo: { name: sample.name }, on: null };
+  const closed = {
+    spaces: [checkoutSpace],
+    agents: [agent],
+    worktrees: [other],
+    parent: new Map(),
+    checkoutParent: new Map(),
+    worktreeIds: [checkoutSpace.id],
+    pins: [{ id: sample.name, name: sample.name, folder: `/${sample.name}`, machine: null, named: false, repo: `\u001f/${sample.name}` }],
+    pinSpaces: [checkoutSpace],
+    pinTrees: [other],
+  };
+  out = rows(closed, sample.q);
+  check(`search: a worktree space hit under a closed pin comes with the pin (${sample.name})`,
+    out[0]?.kind === "pin" && out[0].name === sample.name
+      && out.some((r) => r.kind === "space" && r.s.id === checkoutSpace.id && r.depth === 1 && r.hit === true),
+    JSON.stringify(out.map((r) => [r.kind, r.name ?? r.s?.name, r.depth, r.hit])));
+  check(`search: its siblings and agent come with it (${sample.name})`,
+    out.some((r) => r.kind === "worktree" && r.c.branch === sample.other && r.depth === 1)
+      && out.some((r) => r.kind === "agent" && r.depth === 2),
+    JSON.stringify(out.map((r) => [r.kind, r.depth])));
+  const byAgent = rows(closed, sample.agentQ);
+  check(`search: an agent matched under a closed pin climbs to the pin (${sample.name})`,
+    byAgent[0]?.kind === "pin" && byAgent[0].name === sample.name
+      && byAgent.find((r) => r.kind === "agent")?.hit === true,
+    JSON.stringify(byAgent.map((r) => [r.kind, r.name ?? r.a?.title, r.depth, r.hit])));
+  const byTree = rows(closed, sample.qOther);
+  check(`search: an unopened checkout of a closed pin climbs to the pin (${sample.name})`,
+    byTree[0]?.kind === "pin" && byTree[0].name === sample.name
+      && byTree.find((r) => r.kind === "worktree")?.hit === true,
+    JSON.stringify(byTree.map((r) => [r.kind, r.c?.branch, r.depth, r.hit])));
+}
+
 // ---- an agent stays where it is working, query or no query ------------------
 {
   const moved = {

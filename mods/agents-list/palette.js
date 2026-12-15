@@ -276,6 +276,54 @@ export class Palette extends Workspace {
       for (const w of place.spaces) pinOwned.add(w.id);
       for (const w of place.trees) pinTrees.add(keyOf(w));
     }
+    // A pinned place whose space has exited still holds its repo's worktrees.
+    // A hit on one of them must bring the pin row and the rest of its family,
+    // not show the checkout bare at the top of the results: closing the repo's
+    // space separates the pin from the checkouts it still holds.
+    const pinRows = typeof this.shownPins === "function"
+      ? this.shownPins(listed, ps)
+      : pinned.map((p) => ({ p, s: null }));
+    const familyOfSpace = new Map();
+    const familyOfTree = new Map();
+    const families = new Map();
+    const familyOf = (p) => {
+      const key = `${p.machine ?? ""}\u0000${p.id ?? ""}\u0000${p.folder ?? ""}`;
+      let place = families.get(key);
+      if (!place) {
+        place = this.pinChildren(p, listed, trees, ps);
+        families.set(key, place);
+      }
+      return place;
+    };
+    for (const { p } of pinRows) {
+      if (!p) continue;
+      const place = familyOf(p);
+      for (const w of place.spaces) if (!familyOfSpace.has(w.id)) familyOfSpace.set(w.id, p);
+      for (const w of place.trees) if (!familyOfTree.has(keyOf(w))) familyOfTree.set(keyOf(w), p);
+    }
+    const emitPin = (p, row = null) => {
+      const key = `p\u0000${p.id ?? p.folder ?? ""}`;
+      if (!used.has(key)) {
+        used.add(key);
+        out.push(row ?? {
+          kind: "pin", id: p.id ?? null, folder: p.folder, on: p.machine ?? null, machine: p.machine ?? null,
+          repo: p.repo ?? null, color: p.color ?? null, name: pinLabel(p), named: Boolean(p.named),
+        });
+      }
+      // A pin is the place: its worktrees come with it, the way the overview's
+      // Pinned section draws them. Searching "reel" found the pin row and the
+      // checkout whose folder happened to carry the word, but not the other
+      // worktree of the repo.
+      const place = familyOf(p);
+      for (const w of place.spaces) if (!used.has(w.id)) tree(w, 1);
+      for (const w of place.trees) {
+        const k = `w\u0000${keyOf(w)}`;
+        if (used.has(k)) continue;
+        used.add(k);
+        out.push({ kind: "worktree", c: w.c, repo: w.repo, on: w.on, depth: 1 });
+        emitAgents(keyOf(w), 2);
+      }
+    };
     // A worktree space is its repo's space; that space is the top of the family.
     // A hit inside a worktree climbs the whole way, so a branch is never drawn as
     // a place of its own.
@@ -290,11 +338,16 @@ export class Palette extends Workspace {
     };
     for (const r of results) {
       if (r.kind === "space") {
-        if (!pinOwned.has(r.s.id)) tree(rootOf(r.s));
+        if (pinOwned.has(r.s.id)) continue;
+        const pin = familyOfSpace.get(r.s.id);
+        if (pin) emitPin(pin);
+        else tree(rootOf(r.s));
       } else if (r.kind === "agent") {
         const parent = home(r.a.space);
         if (parent && pinOwned.has(parent.id)) continue;
-        if (parent) tree(rootOf(parent));
+        const pin = parent ? familyOfSpace.get(parent.id) : null;
+        if (pin) emitPin(pin);
+        else if (parent) tree(rootOf(parent));
         else if (!used.has(r.a.address)) { used.add(r.a.address); out.push(r); }
       } else if (r.kind === "worktree") {
         if (pinTrees.has(keyOf(r))) continue;
@@ -302,27 +355,21 @@ export class Palette extends Workspace {
         if (parent && pinOwned.has(parent.id)) continue;
         if (parent) tree(rootOf(parent));
         else {
-          const key = `w\u0000${keyOf(r)}`;
-          if (!used.has(key)) { used.add(key); out.push(r); }
+          const pin = familyOfTree.get(keyOf(r));
+          if (pin) emitPin(pin);
+          else {
+            const key = `w\u0000${keyOf(r)}`;
+            if (!used.has(key)) { used.add(key); out.push(r); }
+          }
         }
       } else if (r.kind === "pin") {
-        const key = `p\u0000${r.id ?? r.folder ?? ""}`;
-        if (!used.has(key)) { used.add(key); out.push(r); }
         // A pin is the place: its worktrees come with it, the way the overview's
         // Pinned section draws them. Searching "reel" found the pin row and the
         // checkout whose folder happened to carry the word, but not the other
         // worktree of the repo.
         const pin = pinned.find((p) => (r.id ? p.id === r.id
           : (p.machine ?? null) === (r.machine ?? null) && norm(p.folder ?? "") === norm(r.folder ?? ""))) ?? r;
-        const place = this.pinChildren(pin, listed, trees, ps);
-        for (const w of place.spaces) if (!used.has(w.id)) tree(w, 1);
-        for (const w of place.trees) {
-          const k = `w\u0000${keyOf(w)}`;
-          if (used.has(k)) continue;
-          used.add(k);
-          out.push({ kind: "worktree", c: w.c, repo: w.repo, on: w.on, depth: 1 });
-          emitAgents(keyOf(w), 2);
-        }
+        emitPin(pin, r);
       } else out.push(r);
     }
     // Which rows are the hits, and which only came along with one.
