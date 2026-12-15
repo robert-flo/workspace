@@ -67,7 +67,11 @@ if (!existsSync(settingsPath)) {
     terminal_line_height: 1.15,
   };
   for (const [key, wanted] of Object.entries(NEEDED)) {
-    check(`settings.${key} carries the intended look`, settings[key] === wanted,
+    // Herdr writes Settings edits as f32 (1.15 comes back as 1.149999976…).
+    const same = (got) => (typeof wanted === "number"
+      ? Math.abs(got - wanted) < 1e-6
+      : got === wanted);
+    check(`settings.${key} carries the intended look`, same(settings[key]),
       `settings ${JSON.stringify(settings[key])}, wanted ${JSON.stringify(wanted)}`);
   }
 
