@@ -62,7 +62,7 @@ function liftPinned(src) {
     pick(src, "const pinnedList =") || pick(src, "function pinnedList"),
   ].filter(Boolean).join("\n");
   const rule = pick(src, "const isPinned =") || pick(src, "export const isPinned =");
-  return new Function("shared", "place", `${strip(helpers)}\n${strip(rule)}\nreturn isPinned;`);
+  return new Function("shared", "place", "spaces", `${strip(helpers)}\n${strip(rule)}\nreturn isPinned;`);
 }
 
 const space = { id: "sp1", machine: null, folder: "/home/x/repo", name: "repo" };
@@ -86,6 +86,17 @@ for (const [mod, file] of [["footer", "main.js"], ["worktrees", "main.js"], ["ic
     isPinned({ id: "new-id", machine: "vps", folder: "/home/y/legacy" }) === false);
   const none = factory(() => undefined, place);
   check(`${mod}: nothing pinned, nothing protected`, none(space) === false);
+}
+
+// An old pin without an id can only name a folder; two spaces in that folder
+// are two places, so it waits as a place row instead of pinning both at once.
+for (const [mod, file] of [["footer", "main.js"], ["worktrees", "main.js"], ["icons", "main.js"], ["agents-list", "workspace-engine.js"]]) {
+  const factory = liftPinned(read(mod, file));
+  const legacy = [{ folder: "/home/y/legacy", machine: null }];
+  const share = [{ id: "a", machine: null, folder: "/home/y/legacy" }, { id: "b", machine: null, folder: "/home/y/legacy" }];
+  const pinned = (all) => factory((key) => (key === "spaces.pinned" ? legacy : undefined), (s) => s?.folder ?? null, () => all);
+  check(`${mod}: a pin without an id matches one space in its folder`, pinned([share[0]])(share[0]) === true);
+  check(`${mod}: a pin without an id waits while two spaces share its folder`, pinned(share)(share[0]) === false && pinned(share)(share[1]) === false);
 }
 
 // The behaviours themselves: each is a line of source, and each line is what
@@ -260,11 +271,15 @@ check("no pin on a worktree row, hovered or not",
 check("a pinned row shows its pin only on hover or focus",
   /const hovered = \(this\.kbPaint && this\.sel === id\) \|\| this\.hoverRow === id;/.test(sidebar));
 check("a pinned place shows the unpin mark, not the add-pin mark",
-  /rowHovered \? svg\("mods\/icons\/pin-off.svg"\)/.test(sidebar));
+  /rowHovered \? div\(\)[\s\S]{0,800}pin-off\.svg/.test(sidebar));
 check("the sheet shows the unpin mark on its pinned rows too",
   /pinned \? "pin-off" : "pin"/.test(palette));
 check("the sheet's pin click runs the shared pin action",
   /this\.pinRow\(this\.paletteRow\(r\)\)/.test(palette));
+check("the sidebar's pin click runs the shared pin action and never opens the row",
+  /this\.pinRow\(\{ kind: "space", s \}\)[\s\S]{0,320}\.on_mouse_up\("left", \(_e, cx\) => cx\.stop_propagation\(\)\)/.test(sidebar));
+check("a pin row's unpin mark unpins without opening the row",
+  /\.on_click\(\(_e, cx\) => \{\s*\n\s*cx\.stop_propagation\(\);\s*\n\s*this\.pinRow\(\{ kind: "pin"/.test(sidebar));
 check("the space menu does not offer to pin a worktree",
   /isWorktreeSpace \? \[\] : \[\{ id: "sm-pin"/.test(sidebar));
 check("the shared pin row refuses a worktree",

@@ -347,6 +347,11 @@ const check = (label, ok, extra = "") => {
   rows = pinRows();
   check("pin rows: a space made there but working elsewhere is not the place",
     rows[0].s === null, JSON.stringify(rows));
+  // Two spaces in one folder are two places; an old id-less pin cannot pick one.
+  live = [{ id: "a1", folder: "/w/a" }, { id: "a2", folder: "/w/a" }];
+  rows = pinRows();
+  check("pin rows: a pin without an id waits when two spaces share its folder",
+    rows[0].s === null, JSON.stringify(rows));
 }
 
 // The two views paint a closed pin with the same face: the colour saved on the

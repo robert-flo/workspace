@@ -39,7 +39,13 @@ const isPinned = (s) =>
     p.id
       ? p.id === s.id
       : (p.machine ?? null) === (s.machine ?? null) &&
-        norm(p.folder) === norm(s.folder),
+        norm(p.folder) === norm(s.folder) &&
+        (typeof spaces !== "function" ||
+          spaces().filter(
+            (x) =>
+              (x.machine ?? null) === (p.machine ?? null) &&
+              norm(x.folder) === norm(p.folder),
+          ).length === 1),
   );
 
 const activeSpace = () => spaces().find((s) => s.active) ?? null;

@@ -20,7 +20,9 @@ const inside = (path, root) => { const p = norm(path), r = norm(root); return Bo
 const pinnedList = () => (Array.isArray(shared("spaces.pinned")) ? shared("spaces.pinned") : []);
 const isPinned = (s) => Boolean(s?.id) && pinnedList().some((p) => (p.id
   ? p.id === s.id
-  : (p.machine ?? null) === (s.machine ?? null) && norm(p.folder) === norm(s.folder)));
+  : (p.machine ?? null) === (s.machine ?? null) && norm(p.folder) === norm(s.folder)
+    && (typeof spaces !== "function" || spaces().filter((x) => (x.machine ?? null) === (p.machine ?? null)
+      && norm(x.folder) === norm(p.folder)).length === 1)));
 
 // The sidebar's rail goes by its width, not a flag: dragging its edge narrows it too.
 const narrow = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 160;

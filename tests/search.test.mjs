@@ -78,6 +78,7 @@ function rows(world, q) {
     isWorktree(s) { return Boolean(world.worktreeIds?.includes(s.id)); },
     // A pin's place: the test world says what hangs under it.
     pinChildren(_p) { return { spaces: world.pinSpaces ?? [], trees: world.pinTrees ?? [] }; },
+    bindPins(all) { world.bound = all; },
   };
   return search(() => world.spaces ?? [], () => world.agents ?? [], () => world.pins ?? [],
     () => null, (s) => s.folder, norm, base, termsOf, scoreTerms, (p) => p.name, (list) => list).call(self, q);
@@ -258,6 +259,14 @@ check("search: a pin found here keeps its machine",
 
 check("search: a folderless active space still loads the other spaces' worktrees",
   !/if \(!this\.folder\) \{ this\.loaded = true; return; \}/.test(src));
+
+// ---- a search frame binds waiting pins like the sidebar ---------------------
+{
+  const w = { ...world, bound: null };
+  out = rows(w, "kleeamp");
+  check("search: a search frame binds waiting pins before reading them",
+    w.bound === w.spaces, JSON.stringify(w.bound?.length ?? null));
+}
 
 console.log(failures ? `\n${failures} failed` : "\nall search checks passed");
 process.exit(failures ? 1 : 0);

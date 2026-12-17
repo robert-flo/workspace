@@ -2536,9 +2536,12 @@ const when = this.since(a);
             .tooltip(pin ? "Unpin space" : "Pin space to the top")
             .on_mouse_down("left", (_e, cx) => {
               cx.stop_propagation();
-              this.setPin(s);
+              this.pinRow({ kind: "space", s });
               cx.notify();
             })
+            // The row opens when its own press ends here; stop the matching
+            // release too, so pinning never doubles as opening the space.
+            .on_mouse_up("left", (_e, cx) => cx.stop_propagation())
             .child(svg(`mods/icons/${pin ? "pin-off" : "pin"}.svg`).size(12)))));
       };
 
@@ -2643,7 +2646,22 @@ const when = this.since(a);
           })
           .when(Boolean(p.machine), (el) => el.child(div().max_w(60).truncate().text_size(10).text_color(t.dim).child(p.machine)))
           .child(div().flex_1())
-          .child(rowHovered ? svg("mods/icons/pin-off.svg").size(12).flex_none().text_color(t.accent) : div().w(12).flex_none());
+          // Clicking the unpin mark is the pin action, not a row open: stop
+          // both the press and the release, then unpin the place.
+          .child(rowHovered ? div()
+            .id(`spin-pin-${p.machine ?? ""}-${norm(p.folder)}`)
+            .size(18).flex_none().rounded(5).flex().items_center().justify_center()
+            .text_color(t.accent).bg(wash(t.accent, "14")).cursor_pointer()
+            .hover((x) => x.bg(wash(t.foreground, "10")).text_color(t.foreground))
+            .tooltip("Unpin space")
+            .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+            .on_mouse_up("left", (_e, cx) => cx.stop_propagation())
+            .on_click((_e, cx) => {
+              cx.stop_propagation();
+              this.pinRow({ kind: "pin", pin: { ...p, machine: p.machine ?? null } });
+              cx.notify();
+            })
+            .child(svg("mods/icons/pin-off.svg").size(12)) : div().w(12).flex_none());
       };
 
       const out = [];

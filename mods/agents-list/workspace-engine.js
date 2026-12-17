@@ -1207,9 +1207,14 @@ export function pinRows(all = spaces()) {
   // Pins saved before pins had ids name their place by folder, never a space.
   // Only the live place counts; a space made there and used elsewhere is not
   // the place, and handing it the pin would move the pin out of its folder.
-  const at = (p) => all.find((s) => (s.machine ?? null) === (p.machine ?? null)
-    && norm(place(s) ?? "") === norm(p.folder));
-  return pinnedList().map((p) => ({ p, s: (p.id ? (live.get(p.id) ?? null) : (at(p) ?? null)) }));
+  // Two spaces in one folder are two places, so such a pin cannot say which one
+  // it means and stays a place row of its own.
+  const at = (p) => {
+    const hits = all.filter((s) => (s.machine ?? null) === (p.machine ?? null)
+      && norm(place(s) ?? "") === norm(p.folder));
+    return hits.length === 1 ? hits[0] : null;
+  };
+  return pinnedList().map((p) => ({ p, s: (p.id ? (live.get(p.id) ?? null) : at(p)) }));
 }
 
 // The live space a pin's row opens: its space by id, but only while that space
@@ -1277,7 +1282,9 @@ export function ribbonPins(pins, isWorktree = () => false) {
 // before ids — by the place it was pinned at.
 export const isPinned = (s) => Boolean(s?.id) && pinnedList().some((p) => (p.id
   ? p.id === s.id
-  : (p.machine ?? null) === (s.machine ?? null) && norm(place(s) ?? s.folder ?? "") === norm(p.folder)));
+  : (p.machine ?? null) === (s.machine ?? null) && norm(place(s) ?? s.folder ?? "") === norm(p.folder)
+    && (typeof spaces !== "function" || spaces().filter((x) => (x.machine ?? null) === (p.machine ?? null)
+      && norm(place(x) ?? x.folder ?? "") === norm(p.folder)).length === 1)));
 
 // Every pin write goes through here, and a shrinking list is said out loud: a
 // pin that vanishes without a line in the log came from another mod.

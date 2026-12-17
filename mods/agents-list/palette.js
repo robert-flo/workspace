@@ -182,6 +182,10 @@ export class Palette extends Workspace {
     // already took them; asking the host again per row was a full model copy.
     const ps = this.paneSnap ?? (typeof panes === "function" ? frameCache("panes", panes) : undefined);
     const listed = this.liveSpaces(ps);
+    // Pins are the sidebar's too: a search frame binds a waiting place pin to
+    // the one space standing there and keeps a renamed pin's name current,
+    // before reading the pin list it draws.
+    if (typeof this.bindPins === "function") this.bindPins(listed);
     const listedIds = new Set(listed.map((s) => s.id));
     const listedAgents = typeof agents === "function" ? dedupeSessions(agents()) : [];
     const pinned = pinnedList();
@@ -1023,6 +1027,7 @@ export class Palette extends Workspace {
       .items_center().justify_center().text_color(t.accent)
       .tooltip(pinned ? "Unpin space" : "Pin space to the top")
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_mouse_up("left", (_e, cx) => cx.stop_propagation())
       .on_click((_e, cx) => { cx.stop_propagation(); this.pinRow(this.paletteRow(r)); })
       .child(svg(`mods/icons/${pinned ? "pin-off" : "pin"}.svg`).size(12));
 

@@ -16,7 +16,9 @@ const norm = (p) => (p ?? "").replace(/\\/g, "/").replace(/\/+$/, "");
 const pinnedList = () => (Array.isArray(shared("spaces.pinned")) ? shared("spaces.pinned") : []);
 const isPinned = (s) => Boolean(s?.id) && pinnedList().some((p) => (p.id
   ? p.id === s.id
-  : (p.machine ?? null) === (s.machine ?? null) && norm(p.folder) === norm(s.folder)));
+  : (p.machine ?? null) === (s.machine ?? null) && norm(p.folder) === norm(s.folder)
+    && (typeof spaces !== "function" || spaces().filter((x) => (x.machine ?? null) === (p.machine ?? null)
+      && norm(x.folder) === norm(p.folder)).length === 1)));
 
 // Close a space once. A removal and a sweep can reach the same space; the first
 // claim closes it, the rest skip instead of closing a space that is already
